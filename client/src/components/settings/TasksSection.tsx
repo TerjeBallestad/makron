@@ -56,7 +56,12 @@ export function TasksSection({ state, ui }: SettingsProps) {
             )}
             className={small}
           />
-          <IconButton size="xs" onClick={() => ui.removeTask(task.id)} aria-label={TT.t('Delete task')}>
+          <IconButton
+            size="xs"
+            onClick={() => ui.removeTask(task.id)}
+            aria-label={TT.t('Delete task')}
+            title={TT.t('Delete task')}
+          >
             ×
           </IconButton>
         </div>
