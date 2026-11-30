@@ -14,6 +14,7 @@ export const PROJECT_TEXT: Record<ProjectColorStep, string> = {
   'var(--purple-9)': 'text-purple-9',
   'var(--yellow-9)': 'text-yellow-9',
   'var(--gold-9)': 'text-gold-9',
+  // The no-project grey: gray-8 equals --text-muted in Bob 2.0 and must follow it if that changes.
   'var(--gray-8)': 'text-gray-8',
 };
 

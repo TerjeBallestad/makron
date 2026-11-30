@@ -166,6 +166,14 @@ const NO: Record<string, string> = {
 TT.lang = 'en';
 TT.t = (s) => (TT.lang === 'no' && NO[s] !== undefined ? NO[s] : s);
 
+/** A column head: the key translated, then in sentence case (DD-039). The keys stay lowercase
+ *  because other places use them mid-sentence, and the capital comes after the lookup so that the
+ *  Norwegian is capitalised too. */
+export const head = (key: string): string => {
+  const text = TT.t(key);
+  return text.charAt(0).toUpperCase() + text.slice(1);
+};
+
 /**
  * DD-024: the language for a screen that renders BEFORE any session — the first run and the login.
  *

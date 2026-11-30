@@ -26,7 +26,7 @@ interface BillCellProps {
 //
 export function BillCell({ entry, ui, reg, nav }: BillCellProps) {
   const chip = (
-    <Chip mono={true} tone={entry.billable ? 'green' : 'neutral'} className={entry.billable ? undefined : 'text-muted'}>
+    <Chip mono={true} tone={entry.billable ? 'green' : 'neutral'}>
       {'$'}
     </Chip>
   );

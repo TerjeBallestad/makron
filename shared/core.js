@@ -426,6 +426,7 @@ const PALETTE = [
 ];
 TT.projColor = function (state, code) {
   const i = state.projects.findIndex((project) => project.code === code);
+  // gray-8, the no-project grey, equals --text-muted in Bob 2.0 and must follow it if that changes.
   return i < 0 ? 'var(--gray-8)' : PALETTE[i % PALETTE.length];
 };
 

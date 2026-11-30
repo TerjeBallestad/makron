@@ -4,7 +4,7 @@
 // edited-by-admin marker, and offers Approve week / Release for edits. The feel design was
 // PASSED in SB-025; this builds it. Admin-only (App gates the route).
 import React from 'react';
-import TT from '../../i18n';
+import TT, { head } from '../../i18n';
 import { StatusDot, Chip, Button } from '@terjeballestad/bob';
 import { api } from '../../api';
 import type { UserTimesheet, ApiError } from '../../api';
@@ -19,11 +19,11 @@ const RAIL_EMPTY = 'px-1.5 py-2 text-body text-muted';
 // The week panel's edit table: one grid for the head and the rows.
 const EDIT_ROW = 'grid grid-cols-[56px_96px_minmax(140px,1fr)_minmax(140px,1fr)_90px] items-center gap-2 border-b';
 // An edit cell: a bare input that takes the card's hover fill under the pointer (DD-039: hover
-// changes the fill) and an indigo border with focus. It is sans from the page: Bob's base sets
+// changes the fill) and an accent tint with focus; DD-039 gives focus one ring, not a border too. It is sans from the page: Bob's base sets
 // `font-family: inherit` on inputs.
 const EDIT_CELL =
   'min-w-0 rounded-sm border border-transparent bg-transparent px-1.25 py-0.75 text-body text-primary ' +
-  'outline-none hover:bg-card-hover focus:border-indigo-9 focus:bg-accent/5';
+  'outline-none hover:bg-card-hover focus:bg-accent/5';
 
 interface ViewProps {
   state: AppState;
@@ -282,11 +282,11 @@ export function ReviewView({ state, ui, onReviewChanged }: ViewProps) {
                   <div className="flex flex-col">
                     {/* Column heads are labels: sentence case, in the meta grey (DD-039). */}
                     <div className={clsx(EDIT_ROW, 'border-subtle pt-0.75 pb-1.25 text-label text-muted *:px-0.5')}>
-                      <span>{TT.t('date')}</span>
-                      <span>{TT.t('time')}</span>
-                      <span>{TT.t('task')}</span>
-                      <span>{TT.t('note')}</span>
-                      <span className="text-right">{TT.t('amount')}</span>
+                      <span>{head('date')}</span>
+                      <span>{head('time')}</span>
+                      <span>{head('task')}</span>
+                      <span>{head('note')}</span>
+                      <span className="text-right">{head('amount')}</span>
                     </div>
                     {openEntries.length === 0 && <div className={empty}>{TT.t('No entries in this week.')}</div>}
                     {openEntries.map((entry) => {
