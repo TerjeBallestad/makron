@@ -33,8 +33,8 @@ interface LoginProps {
  * The welcome screens' glass card over the turtle picture. OnboardingCard draws the same chrome
  * a little darker and wider.
  *
- * See-through colours are Bob colours with Tailwind's opacity modifier (DD-038): gray-3 at
- * 28/72/94% in the scrim, gray-7 at 55% in the card, white at 10% in the border. The scrim is a
+ * See-through colours are Bob colours with Tailwind's opacity modifier (DD-038): gray-1 at
+ * 28/72/94% in the scrim, gray-2 at 55% in the card, white at 10% in the border. The scrim is a
  * ::before layer under the card (isolate, -z-10), over the turtle picture.
  * The card's shadow is Bob's shadow-panel. BOB GAP (PLAN-002 rule): the brand's text shadow has
  * no Bob class, so it keeps its value.
@@ -58,9 +58,9 @@ export function Login({ onLogin, defaultLogin }: LoginProps) {
       });
   };
   return (
-    <div className="relative isolate flex min-h-screen items-center justify-center bg-app bg-[url(/turtle-bg.jpg)] bg-cover bg-center bg-no-repeat font-sans before:absolute before:inset-0 before:-z-10 before:bg-radial-[130%_100%_at_50%_38%] before:from-gray-3/28 before:via-gray-3/72 before:via-62% before:to-gray-3/94 before:to-100%">
+    <div className="relative isolate flex min-h-screen items-center justify-center bg-app bg-[url(/turtle-bg.jpg)] bg-cover bg-center bg-no-repeat font-sans before:absolute before:inset-0 before:-z-10 before:bg-radial-[130%_100%_at_50%_38%] before:from-gray-1/28 before:via-gray-1/72 before:via-62% before:to-gray-1/94 before:to-100%">
       <div
-        className="w-[min(360px,92vw)] rounded-xl border border-white/10 bg-gray-7/55 px-6.5 py-7.5 shadow-panel backdrop-blur-lg backdrop-saturate-115"
+        className="w-[min(360px,92vw)] rounded-xl border border-white/10 bg-gray-2/55 px-6.5 py-7.5 shadow-panel backdrop-blur-lg backdrop-saturate-115"
         onKeyDown={(ev) => {
           if (ev.key === 'Enter') submit();
         }}

@@ -54,7 +54,7 @@ export function EntryRow({ entry, state, ui, reg, nav, admin, locked }: EntryRow
         </span>
         <span className={clsx(LOCKED_CELL, 'text-body text-muted')}>{entry.note || ''}</span>
         <div className={HOURS_CELL}>
-          <span className={clsx(HOURS, 'text-faint')}>{TT.fmtHours(min)}</span>
+          <span className={clsx(HOURS, 'text-muted')}>{TT.fmtHours(min)}</span>
         </div>
         <span></span>
       </div>
@@ -64,7 +64,7 @@ export function EntryRow({ entry, state, ui, reg, nav, admin, locked }: EntryRow
   // driven by CSS (the row is the Tailwind group "row"; its children use group-hover/row) — no hover
   // state, so the row does not re-render on every mouse move over the hot path.
   return (
-    <div className={clsx(gridRow, 'group/row hover:bg-gray-10')} data-tt="entry-row">
+    <div className={clsx(gridRow, 'group/row hover:bg-app-hover')} data-tt="entry-row">
       <TimeCell entry={entry} ui={ui} reg={reg} nav={nav} />
       <TaskCell entry={entry} state={state} ui={ui} reg={reg} nav={nav} />
       <NoteCell entry={entry} ui={ui} reg={reg} nav={nav} />
@@ -89,7 +89,7 @@ export function EntryRow({ entry, state, ui, reg, nav, admin, locked }: EntryRow
       {/* The delete "×", hidden until the row is hovered. */}
       <Button
         variant="text"
-        className="invisible text-base text-faint group-hover/row:visible"
+        className="invisible text-base text-muted group-hover/row:visible"
         onClick={() => ui.remove(entry.id)}
         tabIndex={-1}
       >

@@ -15,7 +15,7 @@ import type { UiActions, GridCell, RegisterCell, NavigateCell } from '../../type
 // set is one column shorter.
 const COLS_ADMIN = '[--mk-cols:148px_224px_1fr_58px_76px_26px]';
 const COLS_EMPLOYEE = '[--mk-cols:148px_224px_1fr_76px_26px]';
-const HEADER_CELL = 'px-2.25 text-label text-muted uppercase';
+const HEADER_CELL = 'px-2.25 text-label text-muted';
 
 interface TimeGridProps {
   date: string;
@@ -102,7 +102,7 @@ export function TimeGrid({ date, entries, state, ui, compact }: TimeGridProps) {
           <Chip tone={lockedByAdmin ? 'accent' : 'green'} mono={true}>
             {lockedByAdmin ? TT.t('locked') : TT.t('committed')}
           </Chip>
-          <span className="text-tiny text-faint">
+          <span className="text-tiny text-muted">
             {lockedByAdmin ? TT.t('approved by admin — locked') : TT.t('read-only — reopen from the week header')}
           </span>
         </div>

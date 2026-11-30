@@ -110,14 +110,14 @@ export function Sidebar({
             file it does not write — which cannot be located by the text it must not contain. */}
         <div className="flex items-center gap-1.75 px-2.5 pt-2 pb-0.5" data-tt="sync-status">
           <span className={clsx('size-1.5 rounded-full', syncDot)}></span>
-          <span className="font-mono text-tiny text-faint">{syncLabel}</span>
+          <span className="font-mono text-tiny text-muted">{syncLabel}</span>
         </div>
         <div className="flex items-center gap-1.75 px-2.5 pt-1">
           <span className="flex-1 truncate text-caption text-muted">{state.user.name}</span>
           <Chip mono={true} tone={admin ? 'green' : 'neutral'} className="shrink-0">
             {TT.t(state.user.role)}
           </Chip>
-          <Button variant="text" onClick={ui.logout} className="shrink-0 font-mono text-tiny text-faint">
+          <Button variant="text" onClick={ui.logout} className="shrink-0 font-mono text-tiny text-muted">
             {TT.t('sign out')}
           </Button>
         </div>

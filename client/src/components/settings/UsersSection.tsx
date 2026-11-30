@@ -122,7 +122,7 @@ export function UsersSection({ state, ui }: UsersSectionProps) {
         </React.Fragment>
       ))}
       {form && (
-        <div className="mt-2 grid grid-cols-[1fr_1fr_130px_110px_auto] items-center gap-2 rounded-md border border-subtle p-3">
+        <div className="mt-2 grid grid-cols-[1fr_1fr_130px_110px_auto] items-center gap-2 surface-card rounded-sm p-3 shadow-card">
           <Input
             placeholder={TT.t('Name')}
             value={form.name}
