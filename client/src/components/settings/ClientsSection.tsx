@@ -1,5 +1,5 @@
 import React from 'react';
-import TT from '../../i18n';
+import TT, { head } from '../../i18n';
 import { SectionLabel, Button, Input } from '@terjeballestad/bob';
 import { OptionSelect } from '../OptionSelect';
 import { makeClientId } from '../../clientIds';
@@ -95,7 +95,7 @@ export function ClientsSection({ state, ui }: SettingsProps) {
       <div className={clsx(headRow, COLS)}>
         {['id', 'name', 'rounding', 'default rate'].map((header) => (
           <span key={header} className={th}>
-            {TT.t(header)}
+            {head(header)}
           </span>
         ))}
         <span></span>

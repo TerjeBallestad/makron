@@ -1,5 +1,5 @@
 import React from 'react';
-import TT from '../../i18n';
+import TT, { head } from '../../i18n';
 import { Chip, SectionLabel, Button, Input } from '@terjeballestad/bob';
 import { OptionSelect } from '../OptionSelect';
 import { clsx } from 'clsx';
@@ -66,7 +66,7 @@ export function UsersSection({ state, ui }: UsersSectionProps) {
       <div className={clsx(headRow, COLS)}>
         {['name', 'Email', 'role'].map((header) => (
           <span key={header} className={th}>
-            {TT.t(header)}
+            {head(header)}
           </span>
         ))}
         <span></span>

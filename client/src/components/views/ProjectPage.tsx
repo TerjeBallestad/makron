@@ -70,11 +70,7 @@ export function ProjectPage({ state, ui, code }: ProjectPageProps) {
                 {/* SDD-004: the same chip the day grid renders (BillCell), over the same
                     `entry.billable` field — so it has to read the same way. One entry's
                     billability has one spelling wherever it appears. */}
-                <Chip
-                  mono={true}
-                  tone={entry.billable ? 'green' : 'neutral'}
-                  className={entry.billable ? undefined : 'text-muted'}
-                >
+                <Chip mono={true} tone={entry.billable ? 'green' : 'neutral'}>
                   {'$'}
                 </Chip>
               </span>

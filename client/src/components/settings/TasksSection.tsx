@@ -1,5 +1,5 @@
 import React from 'react';
-import TT from '../../i18n';
+import TT, { head } from '../../i18n';
 import { SectionLabel, Button, Input } from '@terjeballestad/bob';
 import { OptionSelect } from '../OptionSelect';
 import { clsx } from 'clsx';
@@ -33,7 +33,7 @@ export function TasksSection({ state, ui }: SettingsProps) {
       <div className={clsx(headRow, COLS)}>
         {['name', 'project'].map((header) => (
           <span key={header} className={th}>
-            {TT.t(header)}
+            {head(header)}
           </span>
         ))}
         <span></span>

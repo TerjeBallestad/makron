@@ -1,5 +1,5 @@
 import React from 'react';
-import TT from '../../i18n';
+import TT, { head } from '../../i18n';
 import { Chip, Button } from '@terjeballestad/bob';
 import { OptionSelect } from '../OptionSelect';
 import type { AppState } from '../../../../shared/types';
@@ -123,11 +123,11 @@ export function InvoiceView({ state, ui }: ViewProps) {
         <div className={clsx(headRow, COLS)}>
           {['date', 'task', 'note'].map((header) => (
             <span key={header} className={th}>
-              {TT.t(header)}
+              {head(header)}
             </span>
           ))}
-          <span className={clsx(th, 'text-right')}>{TT.t('hours')}</span>
-          <span className={clsx(th, 'text-right')}>{TT.t('amount')}</span>
+          <span className={clsx(th, 'text-right')}>{head('hours')}</span>
+          <span className={clsx(th, 'text-right')}>{head('amount')}</span>
         </div>
         {entries.length === 0 && (
           <div className={empty}>

@@ -1,5 +1,5 @@
 import React from 'react';
-import TT from '../../i18n';
+import TT, { head } from '../../i18n';
 import { SegToggle, ProgressBar } from '@terjeballestad/bob';
 import { api } from '../../api';
 import { isAdmin } from '../../roles';
@@ -198,11 +198,11 @@ export function ReportsView({ state, ui }: ViewProps) {
       {teamError && <div className={errLine}>{teamError}</div>}
       <div className={table}>
         <div className={clsx(headRow, cols)}>
-          <span className={th}>{TT.t(by)}</span>
+          <span className={th}>{head(by)}</span>
           <span className={th}></span>
-          <span className={clsx(th, 'text-right')}>{TT.t('hours')}</span>
-          {admin && <span className={clsx(th, 'text-right')}>{TT.t('billed')}</span>}
-          {admin && <span className={clsx(th, 'text-right')}>{TT.t('amount')}</span>}
+          <span className={clsx(th, 'text-right')}>{head('hours')}</span>
+          {admin && <span className={clsx(th, 'text-right')}>{head('billed')}</span>}
+          {admin && <span className={clsx(th, 'text-right')}>{head('amount')}</span>}
         </div>
         {loading && <div className={empty}>{TT.t('Loading…')}</div>}
         {!loading && rows.length === 0 && <div className={empty}>{TT.t('Nothing tracked in this period.')}</div>}

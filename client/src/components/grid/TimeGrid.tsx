@@ -1,6 +1,6 @@
 // TimeGrid — spreadsheet-style entry grid with smart time cell + task autocomplete
 import React from 'react';
-import TT from '../../i18n';
+import TT, { head } from '../../i18n';
 import { Chip } from '@terjeballestad/bob';
 import { clsx } from 'clsx';
 import { EntryRow } from './EntryRow';
@@ -89,10 +89,10 @@ export function TimeGrid({ date, entries, state, ui, compact }: TimeGridProps) {
               (SB-011/SB-022), and EntryRow renders the cell behind the same admin check. */}
           {(admin ? ['time', 'task', 'note', '$'] : ['time', 'task', 'note']).map((header) => (
             <span key={header} className={HEADER_CELL}>
-              {TT.t(header)}
+              {head(header)}
             </span>
           ))}
-          <span className={clsx(HEADER_CELL, 'text-right font-mono')}>{'Σ ' + TT.t('hours')}</span>
+          <span className={clsx(HEADER_CELL, 'text-right font-mono')}>{'Σ ' + head('hours')}</span>
           <span></span>
         </div>
       )}

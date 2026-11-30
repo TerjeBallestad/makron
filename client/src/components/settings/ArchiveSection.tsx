@@ -1,5 +1,5 @@
 import React from 'react';
-import TT from '../../i18n';
+import TT, { head } from '../../i18n';
 import { SectionLabel, Button } from '@terjeballestad/bob';
 import type { AppState } from '../../../../shared/types';
 import type { UiActions } from '../../types';
@@ -30,7 +30,7 @@ export function ArchiveSection({ state, ui }: SettingsProps) {
         <div key={'p:' + project.code} className={clsx(row, COLS)}>
           <span className={clsx(code, projectText(state, project.code))}>{project.code}</span>
           <span className={label}>{project.name}</span>
-          <span className={th}>{TT.t('project')}</span>
+          <span className={th}>{head('project')}</span>
           <Button variant="ghost" size="sm" onClick={() => ui.restoreProject(project.code)}>
             {TT.t('Restore')}
           </Button>
@@ -40,7 +40,7 @@ export function ArchiveSection({ state, ui }: SettingsProps) {
         <div key={'c:' + client.id} className={clsx(row, COLS)}>
           <span className={code}>{client.id}</span>
           <span className={label}>{client.name}</span>
-          <span className={th}>{TT.t('client')}</span>
+          <span className={th}>{head('client')}</span>
           <Button variant="ghost" size="sm" onClick={() => ui.restoreClient(client.id)}>
             {TT.t('Restore')}
           </Button>
