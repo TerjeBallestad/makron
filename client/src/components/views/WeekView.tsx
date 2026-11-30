@@ -72,7 +72,7 @@ export function WeekView({ state, ui }: ViewProps) {
             <div
               key={segment.key}
               className={clsx(
-                'flex items-center gap-2 rounded-chip border bg-card py-0.75 pr-1.25 pl-2.5',
+                'surface-card flex items-center gap-2 rounded-chip border py-0.75 pr-1.25 pl-2.5',
                 // The border is see-through green or indigo over the chip (DD-038). A locked
                 // segment is also committed, and its indigo wins.
                 isLocked ? 'border-indigo-9/45' : isCommitted ? 'border-green-9/40' : 'border-subtle',
@@ -82,7 +82,7 @@ export function WeekView({ state, ui }: ViewProps) {
             >
               <StatusDot
                 state={isCommitted ? 'solid' : 'outline'}
-                color={isLocked ? 'var(--bg-accent)' : isCommitted ? 'var(--bg-green)' : 'var(--gray-22)'}
+                color={isLocked ? 'var(--bg-accent)' : isCommitted ? 'var(--bg-green)' : 'var(--text-faint)'}
                 size={7}
               />
               <span className="font-mono text-caption text-secondary">{segRange(segment.dates)}</span>
@@ -116,7 +116,7 @@ export function WeekView({ state, ui }: ViewProps) {
               >
                 {TT.fmtDayShort(day) + (day === today ? ' · ' + TT.t('today') : '')}
               </SectionLabel>
-              <span className={clsx('ml-auto font-mono text-tiny', entries.length ? 'text-secondary' : 'text-faint')}>
+              <span className={clsx('ml-auto font-mono text-tiny', entries.length ? 'text-secondary' : 'text-muted')}>
                 {entries.length ? TT.fmtHours(sumMin(entries)) + TT.t('h') : '—'}
               </span>
             </div>

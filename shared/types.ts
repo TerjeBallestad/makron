@@ -345,7 +345,7 @@ export interface UserResponse {
 // there, so core.js casts `{}` to this interface and each assignment is checked
 // against it (contextual typing supplies the parameter types).
 /** A project's colour: a Bob scale step, as TT.projColor returns it (shared/core.js PALETTE, and
- *  gray-23 for no project). client/src/projectColor.ts maps each one to its class. */
+ *  gray-8, the meta grey, for no project). client/src/projectColor.ts maps each one to its class. */
 export type ProjectColorStep =
   | 'var(--indigo-9)'
   | 'var(--blue-9)'
@@ -354,7 +354,7 @@ export type ProjectColorStep =
   | 'var(--purple-9)'
   | 'var(--yellow-9)'
   | 'var(--gold-9)'
-  | 'var(--gray-23)';
+  | 'var(--gray-8)';
 
 export interface TTModule {
   // formatters

@@ -15,8 +15,9 @@ interface TaskCellProps {
   nav: NavigateCell;
 }
 
-// One row of the task picker. The highlighted row adds bg-card-hover; the others stay transparent.
-const OPTION = 'flex cursor-pointer items-baseline gap-2 rounded-md px-2 py-1.5';
+// One row of the task picker. The highlighted row adds bg-floating-hover; the others stay
+// transparent.
+const OPTION = 'flex cursor-pointer items-baseline gap-2 rounded-sm px-2 py-1.5';
 
 // SDD-002: the cell shows the entry's own label + project (copied at birth). The
 // dropdown searches the user's personal TEMPLATES; picking one STAMPS its label +
@@ -125,10 +126,9 @@ export function TaskCell({ entry, state, ui, reg, nav }: TaskCellProps) {
         </span>
       )}
       {editing && total > 0 && (
-        // BOB GAP (PLAN-002 rule): Bob has no combobox. Its Select popup differs (bg-modal,
-        // --shadow-toast, 5px item radius), so the task picker keeps its own look, from Bob's
-        // classes: shadow-popup, and rounded-md (8px) on the popup and on each option.
-        <div className="absolute top-full left-0 z-50 mt-1 max-h-60 w-80 overflow-y-auto rounded-md border border-strong bg-overlay p-1 shadow-popup">
+        // BOB GAP (PLAN-002 rule): Bob has no combobox, so the task picker is a floating surface
+        // drawn from Bob's classes, as Bob's Select list is (DD-039).
+        <div className="surface-floating absolute top-full left-0 z-50 mt-1 max-h-60 w-80 overflow-y-auto rounded-xl border border-strong p-1 shadow-floating">
           {options.map((option, i) => {
             const project = TT.projectOf(state, option.project),
               client = TT.clientOf(state, project);
@@ -141,7 +141,7 @@ export function TaskCell({ entry, state, ui, reg, nav }: TaskCellProps) {
                   nav(entry.id, 1, 'right');
                 }}
                 onMouseEnter={() => setHighlight(i)}
-                className={clsx(OPTION, i === highlight && 'bg-card-hover')}
+                className={clsx(OPTION, i === highlight && 'bg-floating-hover')}
               >
                 {project && (
                   <span className={clsx('shrink-0 font-mono text-id', projectText(state, project.code))}>
@@ -162,7 +162,7 @@ export function TaskCell({ entry, state, ui, reg, nav }: TaskCellProps) {
               onMouseEnter={() => setHighlight(options.length)}
               className={clsx(
                 OPTION,
-                highlight === options.length && 'bg-card-hover',
+                highlight === options.length && 'bg-floating-hover',
                 options.length > 0 && 'border-t border-subtle',
               )}
             >

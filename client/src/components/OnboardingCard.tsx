@@ -8,8 +8,8 @@ import React from 'react';
  * found exactly that). It is modelled on <Login>'s card, because this is the screen that stands
  * where the login screen stands on a fresh install.
  *
- * See-through colours are Bob colours with Tailwind's opacity modifier (DD-038): gray-3 at
- * 34/78/96% in the scrim, gray-7 at 62% in the card, white at 10% in the border. The scrim is a
+ * See-through colours are Bob colours with Tailwind's opacity modifier (DD-038): gray-1 at
+ * 34/78/96% in the scrim, gray-2 at 62% in the card, white at 10% in the border. The scrim is a
  * ::before layer under the card (isolate, -z-10), over the turtle picture.
  * The card's shadow is Bob's shadow-panel. BOB GAP (PLAN-002 rule): the brand's text shadow has
  * no Bob class, so it keeps its value.
@@ -27,10 +27,10 @@ export function OnboardingCard({
 }) {
   return (
     <div
-      className="fixed inset-0 isolate z-400 flex items-center justify-center bg-app bg-[url(/turtle-bg.jpg)] bg-cover bg-center bg-no-repeat font-sans before:absolute before:inset-0 before:-z-10 before:bg-radial-[130%_100%_at_50%_38%] before:from-gray-3/34 before:via-gray-3/78 before:via-62% before:to-gray-3/96 before:to-100%"
+      className="fixed inset-0 isolate z-400 flex items-center justify-center bg-app bg-[url(/turtle-bg.jpg)] bg-cover bg-center bg-no-repeat font-sans before:absolute before:inset-0 before:-z-10 before:bg-radial-[130%_100%_at_50%_38%] before:from-gray-1/34 before:via-gray-1/78 before:via-62% before:to-gray-1/96 before:to-100%"
       data-tt={tag}
     >
-      <div className="w-[min(520px,92vw)] rounded-xl border border-white/10 bg-gray-7/62 px-6.5 pt-7.5 pb-6 shadow-panel backdrop-blur-lg backdrop-saturate-115">
+      <div className="w-[min(520px,92vw)] rounded-xl border border-white/10 bg-gray-2/62 px-6.5 pt-7.5 pb-6 shadow-panel backdrop-blur-lg backdrop-saturate-115">
         <div className="mb-4.5 flex items-center justify-center">
           <span className="text-display text-primary [text-shadow:0_1px_10px_var(--black-a55)]">Makron</span>
         </div>

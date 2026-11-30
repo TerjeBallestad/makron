@@ -14,7 +14,7 @@ export const PROJECT_TEXT: Record<ProjectColorStep, string> = {
   'var(--purple-9)': 'text-purple-9',
   'var(--yellow-9)': 'text-yellow-9',
   'var(--gold-9)': 'text-gold-9',
-  'var(--gray-23)': 'text-gray-23',
+  'var(--gray-8)': 'text-gray-8',
 };
 
 /** The text colour class of a project's code, as TT.projColor colours it. */

@@ -73,7 +73,7 @@ export function ProjectPage({ state, ui, code }: ProjectPageProps) {
                 <Chip
                   mono={true}
                   tone={entry.billable ? 'green' : 'neutral'}
-                  className={entry.billable ? undefined : 'text-faint'}
+                  className={entry.billable ? undefined : 'text-muted'}
                 >
                   {'$'}
                 </Chip>

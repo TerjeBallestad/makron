@@ -15,14 +15,15 @@ import { projectText } from '../../projectColor';
 import { code as codeClass, empty, errLine, headerRow, page, pageTitle, subtle } from './page';
 
 // SDD-002 rulings 5 & 6 (SB-025): dense, 1px borders, mono metadata, the app's grammar.
-const RAIL_EMPTY = 'px-1.5 py-2 text-body text-faint';
+const RAIL_EMPTY = 'px-1.5 py-2 text-body text-muted';
 // The week panel's edit table: one grid for the head and the rows.
 const EDIT_ROW = 'grid grid-cols-[56px_96px_minmax(140px,1fr)_minmax(140px,1fr)_90px] items-center gap-2 border-b';
-// An edit cell: a bare input that shows a border on hover and an indigo one with focus. It is sans
-// from the page: Bob's base sets `font-family: inherit` on inputs.
+// An edit cell: a bare input that takes the card's hover fill under the pointer (DD-039: hover
+// changes the fill) and an indigo border with focus. It is sans from the page: Bob's base sets
+// `font-family: inherit` on inputs.
 const EDIT_CELL =
   'min-w-0 rounded-sm border border-transparent bg-transparent px-1.25 py-0.75 text-body text-primary ' +
-  'outline-none hover:border-subtle focus:border-indigo-9 focus:bg-accent/5';
+  'outline-none hover:bg-card-hover focus:border-indigo-9 focus:bg-accent/5';
 
 interface ViewProps {
   state: AppState;
@@ -172,8 +173,9 @@ export function ReviewView({ state, ui, onReviewChanged }: ViewProps) {
             <button
               key={u.id}
               className={clsx(
-                'flex w-full cursor-pointer items-center gap-2 rounded-chip border px-2 py-1.5 text-left hover:bg-accent/6',
-                u.id === selId ? 'border-indigo-9/45 bg-accent/8' : 'border-transparent bg-transparent',
+                // DD-039: selection tints the fill with the accent; hover changes the fill.
+                'flex w-full cursor-pointer items-center gap-2 rounded-sm border-0 px-2 py-1.5 text-left',
+                u.id === selId ? 'bg-selected' : 'bg-transparent hover:bg-app-hover',
               )}
               onClick={() => setSelId(u.id)}
             >
@@ -203,9 +205,8 @@ export function ReviewView({ state, ui, onReviewChanged }: ViewProps) {
                 return (
                   <div key={month} className="mb-4">
                     <div className="mb-1.75 flex items-center gap-2">
-                      {/* BOB GAP: the month was 12px with letter spacing .04em, which no Bob style
-                          has. It keeps its size as text-body; the spacing goes. */}
-                      <span className="text-body text-muted uppercase">{TT.fmtMonth(month)}</span>
+                      {/* Sentence case, as every label is in Bob 2.0 (DD-039). */}
+                      <span className="text-body text-muted">{TT.fmtMonth(month)}</span>
                       <Chip mono={true} tone={good ? 'green' : 'neutral'}>
                         {good ? TT.t('month good') : TT.t('incomplete')}
                       </Chip>
@@ -219,15 +220,16 @@ export function ReviewView({ state, ui, onReviewChanged }: ViewProps) {
                           <button
                             key={seg.key}
                             className={clsx(
-                              'flex cursor-pointer items-center gap-2 rounded-chip border bg-transparent py-1 pr-2 pl-2.25',
-                              // See-through green or indigo over the page (DD-038); a locked segment
-                              // is also committed, and its indigo wins. Only an open pill shows hover.
+                              'flex cursor-pointer items-center gap-2 rounded-chip border py-1 pr-2 pl-2.25',
+                              // The border names the state: see-through green or indigo over the page
+                              // (DD-038); a locked segment is also committed, and its indigo wins.
                               seg.approved
                                 ? 'border-indigo-9/45'
                                 : seg.committed
                                   ? 'border-green-9/40'
-                                  : 'border-subtle hover:border-indigo-9/30',
-                              seg.key === segKey && 'outline-2 outline-offset-1 outline-indigo-9/55',
+                                  : 'border-subtle',
+                              // DD-039: the open week tints its fill with the accent; hover changes the fill.
+                              seg.key === segKey ? 'bg-selected' : 'bg-transparent hover:bg-app-hover',
                             )}
                             data-committed={seg.committed}
                             data-locked={seg.approved}
@@ -236,7 +238,11 @@ export function ReviewView({ state, ui, onReviewChanged }: ViewProps) {
                             <StatusDot
                               state={seg.committed ? 'solid' : 'outline'}
                               color={
-                                seg.approved ? 'var(--bg-accent)' : seg.committed ? 'var(--bg-green)' : 'var(--gray-22)'
+                                seg.approved
+                                  ? 'var(--bg-accent)'
+                                  : seg.committed
+                                    ? 'var(--bg-green)'
+                                    : 'var(--text-faint)'
                               }
                               size={7}
                             />
@@ -254,7 +260,7 @@ export function ReviewView({ state, ui, onReviewChanged }: ViewProps) {
 
               {/* week panel */}
               {segKey && openSeg && (
-                <div className="mt-4.5 rounded-md border border-subtle bg-card px-3.5 pt-3 pb-3.5">
+                <div className="surface-card mt-4.5 rounded-sm px-3.5 pt-3 pb-3.5 shadow-card">
                   <div className="mb-2.5 flex items-center justify-between gap-2.5">
                     <span className="font-mono text-subhead text-primary">{segLabel(openDates)}</span>
                     <span className="flex gap-1.5">
@@ -274,14 +280,8 @@ export function ReviewView({ state, ui, onReviewChanged }: ViewProps) {
                     </span>
                   </div>
                   <div className="flex flex-col">
-                    {/* BOB GAP: the column heads were 10.5px with letter spacing .04em, which no Bob
-                        style has. They keep size and weight as text-tiny; the spacing goes. */}
-                    <div
-                      className={clsx(
-                        EDIT_ROW,
-                        'border-subtle pt-0.75 pb-1.25 text-tiny text-faint uppercase *:px-0.5',
-                      )}
-                    >
+                    {/* Column heads are labels: sentence case, in the meta grey (DD-039). */}
+                    <div className={clsx(EDIT_ROW, 'border-subtle pt-0.75 pb-1.25 text-label text-muted *:px-0.5')}>
                       <span>{TT.t('date')}</span>
                       <span>{TT.t('time')}</span>
                       <span>{TT.t('task')}</span>
@@ -292,7 +292,7 @@ export function ReviewView({ state, ui, onReviewChanged }: ViewProps) {
                     {openEntries.map((entry) => {
                       const code = TT.entryProjectCode(catalog, entry);
                       return (
-                        <div key={entry.id + ':' + nonce} className={clsx(EDIT_ROW, 'border-strong py-0.75')}>
+                        <div key={entry.id + ':' + nonce} className={clsx(EDIT_ROW, 'border-subtle py-0.75')}>
                           <span className="font-mono text-caption text-secondary">{entry.date.slice(5)}</span>
                           <input
                             className={EDIT_CELL}
@@ -327,7 +327,7 @@ export function ReviewView({ state, ui, onReviewChanged }: ViewProps) {
                       );
                     })}
                   </div>
-                  <div className="mt-2.5 text-note text-faint">
+                  <div className="mt-2.5 text-note text-muted">
                     {TT.t(
                       'Corrections are marked “edited by admin”. Approving locks the week — the employee can no longer reopen it until you release it.',
                     )}
