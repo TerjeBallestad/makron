@@ -24,7 +24,3 @@ export const smallMono = `${smallBox} font-mono text-caption`;
 /** A code or id: a project code, a client id. Bob's text-id (12px, 450), the style of every
  *  other code in Makron. */
 export const code = 'font-mono text-id';
-/** The archive and delete glyphs (⤓, ×) at the end of a row: Bob's text button, in the meta grey
- *  (faint is for placeholders and disabled text only, DD-039). The glyph was 14px; text-prose is
- *  the nearest step (15px). */
-export const glyphButton = 'text-prose text-muted';

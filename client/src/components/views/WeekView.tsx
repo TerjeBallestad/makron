@@ -1,6 +1,6 @@
 import React from 'react';
 import TT from '../../i18n';
-import { StatusDot, SectionLabel, Button, Chip } from '@terjeballestad/bob';
+import { StatusDot, SectionLabel, Button, IconButton, Chip } from '@terjeballestad/bob';
 import { TimeGrid } from '../grid/TimeGrid';
 import { GridFooter } from '../grid/GridFooter';
 import { SyntaxHint } from '../grid/SyntaxHint';
@@ -48,17 +48,17 @@ export function WeekView({ state, ui }: ViewProps) {
           {TT.fmtDayShort(days[0]) + ' → ' + TT.fmtDayShort(days[6]) + ' · ' + weekInfo.year}
         </span>
         <span className="ml-auto flex gap-1.5">
-          <Button variant="ghost" size="sm" onClick={() => setOffset(offset - 1)}>
+          <IconButton onClick={() => setOffset(offset - 1)} aria-label={TT.t('Previous week')}>
             ‹
-          </Button>
+          </IconButton>
           {offset !== 0 && (
             <Button variant="ghost" size="sm" onClick={() => setOffset(0)}>
               {TT.t('this week')}
             </Button>
           )}
-          <Button variant="ghost" size="sm" onClick={() => setOffset(offset + 1)}>
+          <IconButton onClick={() => setOffset(offset + 1)} aria-label={TT.t('Next week')}>
             ›
-          </Button>
+          </IconButton>
         </span>
       </div>
       {/* Unconditional: TT.weekSegments walks the week's 7 dates and always returns at least one

@@ -1,6 +1,6 @@
 import React from 'react';
 import TT from '../../i18n';
-import { StatusDot, Button } from '@terjeballestad/bob';
+import { StatusDot, Button, IconButton } from '@terjeballestad/bob';
 import { clsx } from 'clsx';
 import { projectText } from '../../projectColor';
 import { gridRow } from './cells';
@@ -87,14 +87,15 @@ export function EntryRow({ entry, state, ui, reg, nav, admin, locked }: EntryRow
         </span>
       </div>
       {/* The delete "×", hidden until the row is hovered. */}
-      <Button
-        variant="text"
-        className="invisible text-base text-muted group-hover/row:visible"
+      <IconButton
+        size="xs"
+        className="invisible group-hover/row:visible"
         onClick={() => ui.remove(entry.id)}
         tabIndex={-1}
+        aria-label={TT.t('Delete entry')}
       >
         ×
-      </Button>
+      </IconButton>
     </div>
   );
 }

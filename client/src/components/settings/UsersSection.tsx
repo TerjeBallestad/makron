@@ -1,9 +1,9 @@
 import React from 'react';
 import TT, { head } from '../../i18n';
-import { Chip, SectionLabel, Button, Input } from '@terjeballestad/bob';
+import { Chip, SectionLabel, Button, IconButton, Input } from '@terjeballestad/bob';
 import { OptionSelect } from '../OptionSelect';
 import { clsx } from 'clsx';
-import { glyphButton, headRow, row, section, sectionLabel, small, th } from './section';
+import { headRow, row, section, sectionLabel, small, th } from './section';
 
 import type { AppState, User, Role } from '../../../../shared/types';
 import type { UiActions } from '../../types';
@@ -88,9 +88,13 @@ export function UsersSection({ state, ui }: UsersSectionProps) {
               {TT.t('password')}
             </Button>
             {user.id !== state.user.id ? (
-              <Button variant="text" onClick={() => ui.users.remove(user.id).then(reload)} className={glyphButton}>
+              <IconButton
+                size="xs"
+                onClick={() => ui.users.remove(user.id).then(reload)}
+                aria-label={TT.t('Delete user')}
+              >
                 ×
-              </Button>
+              </IconButton>
             ) : (
               <span></span>
             )}
