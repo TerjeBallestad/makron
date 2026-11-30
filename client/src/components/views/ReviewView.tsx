@@ -264,7 +264,14 @@ export function ReviewView({ state, ui, onReviewChanged }: ViewProps) {
                   <div className="mb-2.5 flex items-center justify-between gap-2.5">
                     <span className="font-mono text-subhead text-primary">{segLabel(openDates)}</span>
                     <span className="flex gap-1.5">
-                      <Button variant="secondary" size="sm" onClick={save} disabled={busy || !dirty}>
+                      {/* Bob 2.1's secondary fill is faint on a card. Save is primary while it is the card's
+                          only action, and secondary beside Approve week: one primary per view. */}
+                      <Button
+                        variant={openSeg.committed && !openSeg.approved ? 'secondary' : 'primary'}
+                        size="sm"
+                        onClick={save}
+                        disabled={busy || !dirty}
+                      >
                         {TT.t('Save corrections')}
                       </Button>
                       {openSeg.committed && !openSeg.approved ? (

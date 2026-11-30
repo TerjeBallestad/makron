@@ -93,8 +93,9 @@ export function WeekView({ state, ui }: ViewProps) {
                 // Approved by an admin: no reopen verb — the segment is theirs to release now.
                 <span className="pr-1.25 text-tiny text-muted">{TT.t('approved by admin')}</span>
               ) : (
+                // The week's main action, commit, is a filled secondary button; reopen stays ghost.
                 <Button
-                  variant="ghost"
+                  variant={isCommitted ? 'ghost' : 'secondary'}
                   size="sm"
                   onClick={() => (isCommitted ? ui.uncommitSegment(segment.key) : ui.commitSegment(segment.key))}
                 >

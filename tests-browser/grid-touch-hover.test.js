@@ -9,7 +9,8 @@
 // The rows carry data-tt="entry-row" for this test: Tailwind class names are styling, not a hook.
 //
 // ## Verified red-green: 2026-11-27 — `@custom-variant hover (&:hover);` taken out of app.css:
-//   the case fails, because the tapped row's "×" stays hidden.
+//   the case fails, because the tapped row's "×" stays hidden. Again on 2026-11-30, after the
+//   test moved to last week's rows (the demo seed has one row this week on a Monday).
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { startApp, stopApp, until } from './harness.js';
 
@@ -28,9 +29,16 @@ describe('Grid on a touch screen', () => {
 
     // The app opens on a page whose task list has "×" buttons of its own: go to the grid.
     await page.locator('text=This week').first().tap();
+    // The demo seed always has two rows in the previous week, whatever weekday the test runs on.
+    const heading = page.locator('h1').first();
+    await page.getByRole('button', { name: 'Previous week' }).waitFor({ timeout: 15000 });
+    const thisWeek = await heading.textContent();
+    await page.getByRole('button', { name: 'Previous week' }).tap();
+    const moved = await until(async () => (await heading.textContent()) !== thisWeek, { timeout: 5000 });
+    expect(moved, 'the week nav moved to last week').toBe(true);
     const rows = page.locator('[data-tt="entry-row"]');
     await rows.first().waitFor({ timeout: 15000 });
-    expect(await rows.count(), 'the demo seed has at least two rows this week').toBeGreaterThan(1);
+    expect(await rows.count(), 'the demo seed has at least two rows last week').toBeGreaterThan(1);
     const del = (row) => rows.nth(row).locator('button', { hasText: '×' });
     const visibility = (row) => del(row).evaluate((el) => getComputedStyle(el).visibility);
     expect(await visibility(1)).toBe('hidden');

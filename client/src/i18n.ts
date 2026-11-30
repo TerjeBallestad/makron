@@ -165,7 +165,7 @@ const NO: Record<string, string> = {
   Archive: 'Arkiver',
   'Delete task': 'Slett oppgave',
   'Delete user': 'Slett bruker',
-  'Delete entry': 'Slett timeføring',
+  'Delete entry': 'Slett rad',
   'Previous week': 'Forrige uke',
   'Next week': 'Neste uke',
 };

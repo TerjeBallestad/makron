@@ -81,8 +81,8 @@ export function UsersSection({ state, ui }: UsersSectionProps) {
               {TT.t(user.role)}
             </Chip>
             <Button
-              variant="ghost"
-              size="sm"
+              variant="secondary"
+              size="xs"
               onClick={() => setReset(reset?.id === user.id ? null : { id: user.id, password: '' })}
             >
               {TT.t('password')}
@@ -92,6 +92,7 @@ export function UsersSection({ state, ui }: UsersSectionProps) {
                 size="xs"
                 onClick={() => ui.users.remove(user.id).then(reload)}
                 aria-label={TT.t('Delete user')}
+                title={TT.t('Delete user')}
               >
                 ×
               </IconButton>

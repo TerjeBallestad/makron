@@ -93,6 +93,7 @@ export function EntryRow({ entry, state, ui, reg, nav, admin, locked }: EntryRow
         onClick={() => ui.remove(entry.id)}
         tabIndex={-1}
         aria-label={TT.t('Delete entry')}
+        title={TT.t('Delete entry')}
       >
         ×
       </IconButton>
