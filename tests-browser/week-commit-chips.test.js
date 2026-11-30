@@ -25,10 +25,11 @@ async function gotoWeek(page) {
   await page.locator('h1:has-text("Week")').waitFor({ timeout: 15000 });
 }
 
-/** Step the week nav and wait for the heading to actually change, rather than sleeping. */
-async function stepWeek(page, arrow) {
+/** Step the week nav and wait for the heading to actually change, rather than sleeping. The arrows
+ *  are icons since Bob 2.2, so the button is found by its name. */
+async function stepWeek(page, name) {
   const before = await page.locator('h1').first().textContent();
-  await page.locator(`button:has-text("${arrow}")`).first().click();
+  await page.getByRole('button', { name }).first().click();
   for (let i = 0; i < 100; i++) {
     if ((await page.locator('h1').first().textContent()) !== before) return;
     await page.waitForTimeout(50);
@@ -71,7 +72,7 @@ describe('the Week view', () => {
     expect(now.addRow, 'no add-row').toBeGreaterThan(0);
 
     // and a week in the past is ordinary too — its grids stay editable and its chips committable
-    await stepWeek(app.page, '‹');
+    await stepWeek(app.page, 'Previous week');
     const past = await weekSurfaces(app.page);
     expect(past.openChip, 'a past week lost its `open` chip').toBeGreaterThan(0);
     expect(past.addRow, 'a past week lost its add-row').toBeGreaterThan(0);

@@ -1,12 +1,14 @@
 import React from 'react';
 import TT from '../../i18n';
 import { StatusDot, SectionLabel, Button, IconButton, Chip } from '@terjeballestad/bob';
+import { Check, ChevronLeft, ChevronRight } from 'lucide-react';
 import { TimeGrid } from '../grid/TimeGrid';
 import { GridFooter } from '../grid/GridFooter';
 import { SyntaxHint } from '../grid/SyntaxHint';
 import { entriesOn, sumMin, committedKeys, approvedKeys } from './viewUtils';
 import { clsx } from 'clsx';
 import { headerRow, page, pageTitle, subtle } from './page';
+import { segmentStatus } from '../../segmentStatus';
 import type { AppState } from '../../../../shared/types';
 import type { UiActions } from '../../types';
 
@@ -48,17 +50,13 @@ export function WeekView({ state, ui }: ViewProps) {
           {TT.fmtDayShort(days[0]) + ' → ' + TT.fmtDayShort(days[6]) + ' · ' + weekInfo.year}
         </span>
         <span className="ml-auto flex gap-1.5">
-          <IconButton onClick={() => setOffset(offset - 1)} aria-label={TT.t('Previous week')}>
-            ‹
-          </IconButton>
+          <IconButton onClick={() => setOffset(offset - 1)} aria-label={TT.t('Previous week')} icon={ChevronLeft} />
           {offset !== 0 && (
             <Button variant="ghost" size="sm" onClick={() => setOffset(0)}>
               {TT.t('this week')}
             </Button>
           )}
-          <IconButton onClick={() => setOffset(offset + 1)} aria-label={TT.t('Next week')}>
-            ›
-          </IconButton>
+          <IconButton onClick={() => setOffset(offset + 1)} aria-label={TT.t('Next week')} icon={ChevronRight} />
         </span>
       </div>
       {/* Unconditional: TT.weekSegments walks the week's 7 dates and always returns at least one
@@ -80,11 +78,8 @@ export function WeekView({ state, ui }: ViewProps) {
               data-committed={isCommitted}
               data-locked={isLocked}
             >
-              <StatusDot
-                state={isCommitted ? 'solid' : 'outline'}
-                color={isLocked ? 'var(--bg-accent)' : isCommitted ? 'var(--bg-green)' : 'var(--text-faint)'}
-                size={7}
-              />
+              {/* The chip beside it says the state in words, so the shape has no label of its own. */}
+              <StatusDot {...segmentStatus({ committed: isCommitted, locked: isLocked })} />
               <span className="font-mono text-caption text-secondary">{segRange(segment.dates)}</span>
               <Chip tone={isLocked ? 'accent' : isCommitted ? 'green' : 'neutral'} mono={true}>
                 {isLocked ? TT.t('locked') : isCommitted ? TT.t('committed') : TT.t('open')}
@@ -97,6 +92,7 @@ export function WeekView({ state, ui }: ViewProps) {
                 <Button
                   variant={isCommitted ? 'ghost' : 'secondary'}
                   size="sm"
+                  icon={isCommitted ? undefined : Check}
                   onClick={() => (isCommitted ? ui.uncommitSegment(segment.key) : ui.commitSegment(segment.key))}
                 >
                   {isCommitted ? TT.t('reopen') : TT.t('commit')}

@@ -1,6 +1,7 @@
 import React from 'react';
 import TT, { head } from '../../i18n';
 import { Chip, SectionLabel, Button, IconButton, Input } from '@terjeballestad/bob';
+import { KeyRound, Trash2 } from 'lucide-react';
 import { OptionSelect } from '../OptionSelect';
 import { clsx } from 'clsx';
 import { headRow, row, section, sectionLabel, small, th } from './section';
@@ -83,6 +84,7 @@ export function UsersSection({ state, ui }: UsersSectionProps) {
             <Button
               variant="secondary"
               size="xs"
+              icon={KeyRound}
               onClick={() => setReset(reset?.id === user.id ? null : { id: user.id, password: '' })}
             >
               {TT.t('password')}
@@ -93,9 +95,8 @@ export function UsersSection({ state, ui }: UsersSectionProps) {
                 onClick={() => ui.users.remove(user.id).then(reload)}
                 aria-label={TT.t('Delete user')}
                 title={TT.t('Delete user')}
-              >
-                ×
-              </IconButton>
+                icon={Trash2}
+              />
             ) : (
               <span></span>
             )}
