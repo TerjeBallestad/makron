@@ -1,9 +1,9 @@
 import React from 'react';
 import TT, { head } from '../../i18n';
-import { SectionLabel, Button, Input } from '@terjeballestad/bob';
+import { SectionLabel, Button, IconButton, Input } from '@terjeballestad/bob';
 import { OptionSelect } from '../OptionSelect';
 import { clsx } from 'clsx';
-import { empty, glyphButton, headRow, hint, row, section, sectionLabel, small, th } from './section';
+import { empty, headRow, hint, row, section, sectionLabel, small, th } from './section';
 
 import type { AppState } from '../../../../shared/types';
 import type { UiActions } from '../../types';
@@ -56,9 +56,9 @@ export function TasksSection({ state, ui }: SettingsProps) {
             )}
             className={small}
           />
-          <Button variant="text" onClick={() => ui.removeTask(task.id)} className={glyphButton}>
+          <IconButton size="xs" onClick={() => ui.removeTask(task.id)} aria-label={TT.t('Delete task')}>
             ×
-          </Button>
+          </IconButton>
         </div>
       ))}
       {state.tasks.length === 0 && <div className={empty}>{TT.t('No tasks yet — create one from the time grid.')}</div>}

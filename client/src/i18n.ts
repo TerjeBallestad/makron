@@ -161,6 +161,13 @@ const NO: Record<string, string> = {
   'This timesheet changed while you were editing — reloaded. Re-apply your correction.':
     'Denne timelisten ble endret mens du redigerte — hentet på nytt. Gjør korrigeringen på nytt.',
   saved: 'lagret',
+  // The names of the icon buttons (Bob 2.1's IconButton requires one).
+  Archive: 'Arkiver',
+  'Delete task': 'Slett oppgave',
+  'Delete user': 'Slett bruker',
+  'Delete entry': 'Slett timeføring',
+  'Previous week': 'Forrige uke',
+  'Next week': 'Neste uke',
 };
 
 TT.lang = 'en';

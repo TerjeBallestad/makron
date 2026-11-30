@@ -1,23 +1,10 @@
 import React from 'react';
 import TT, { head } from '../../i18n';
-import { SectionLabel, Button, Input } from '@terjeballestad/bob';
+import { SectionLabel, Button, IconButton, Input } from '@terjeballestad/bob';
 import { OptionSelect } from '../OptionSelect';
 import { makeClientId } from '../../clientIds';
 import { clsx } from 'clsx';
-import {
-  code,
-  empty,
-  glyphButton,
-  headRow,
-  hint,
-  row,
-  section,
-  sectionLabel,
-  small,
-  smallBox,
-  smallMono,
-  th,
-} from './section';
+import { code, empty, headRow, hint, row, section, sectionLabel, small, smallBox, smallMono, th } from './section';
 
 import type { AppState } from '../../../../shared/types';
 import type { UiActions } from '../../types';
@@ -129,14 +116,14 @@ export function ClientsSection({ state, ui }: SettingsProps) {
             onChange={(e) => ui.updateClient(client.id, { rate: e.target.value === '' ? null : +e.target.value || 0 })}
             className={smallMono}
           />
-          <Button
-            variant="text"
+          <IconButton
+            size="xs"
             onClick={() => ui.archiveClient(client.id)}
-            className={glyphButton}
+            aria-label={TT.t('Archive')}
             title={TT.t('Archive')}
           >
             ⤓
-          </Button>
+          </IconButton>
         </div>
       ))}
       {activeClients.length === 0 && <div className={empty}>{TT.t('No clients yet.')}</div>}
