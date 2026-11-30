@@ -1,6 +1,7 @@
 import React from 'react';
 import TT, { head } from '../../i18n';
 import { SectionLabel, Button, IconButton, Input, SegToggle } from '@terjeballestad/bob';
+import { Archive } from 'lucide-react';
 import { OptionSelect } from '../OptionSelect';
 import { clsx } from 'clsx';
 import { projectText } from '../../projectColor';
@@ -139,9 +140,8 @@ export function ProjectsSection({ state, ui }: SettingsProps) {
             onClick={() => ui.archiveProject(project.code)}
             aria-label={TT.t('Archive')}
             title={TT.t('Archive')}
-          >
-            ⤓
-          </IconButton>
+            icon={Archive}
+          />
         </div>
       ))}
       <div className={hint}>

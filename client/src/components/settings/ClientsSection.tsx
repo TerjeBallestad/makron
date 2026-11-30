@@ -1,6 +1,7 @@
 import React from 'react';
 import TT, { head } from '../../i18n';
 import { SectionLabel, Button, IconButton, Input } from '@terjeballestad/bob';
+import { Archive } from 'lucide-react';
 import { OptionSelect } from '../OptionSelect';
 import { makeClientId } from '../../clientIds';
 import { clsx } from 'clsx';
@@ -121,9 +122,8 @@ export function ClientsSection({ state, ui }: SettingsProps) {
             onClick={() => ui.archiveClient(client.id)}
             aria-label={TT.t('Archive')}
             title={TT.t('Archive')}
-          >
-            ⤓
-          </IconButton>
+            icon={Archive}
+          />
         </div>
       ))}
       {activeClients.length === 0 && <div className={empty}>{TT.t('No clients yet.')}</div>}

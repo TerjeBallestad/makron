@@ -6,6 +6,7 @@
 import React from 'react';
 import TT, { head } from '../../i18n';
 import { StatusDot, Chip, Button } from '@terjeballestad/bob';
+import { segmentStatus } from '../../segmentStatus';
 import { api } from '../../api';
 import type { UserTimesheet, ApiError } from '../../api';
 import type { AppState, User, Entry, Catalog } from '../../../../shared/types';
@@ -235,17 +236,7 @@ export function ReviewView({ state, ui, onReviewChanged }: ViewProps) {
                             data-locked={seg.approved}
                             onClick={() => setSegKey(seg.key === segKey ? null : seg.key)}
                           >
-                            <StatusDot
-                              state={seg.committed ? 'solid' : 'outline'}
-                              color={
-                                seg.approved
-                                  ? 'var(--bg-accent)'
-                                  : seg.committed
-                                    ? 'var(--bg-green)'
-                                    : 'var(--text-faint)'
-                              }
-                              size={7}
-                            />
+                            <StatusDot {...segmentStatus({ committed: seg.committed, locked: seg.approved })} />
                             <span className="font-mono text-caption text-secondary">{segLabel(dates)}</span>
                             <Chip mono={true} tone={tone}>
                               {label}

@@ -1,6 +1,7 @@
 import React from 'react';
 import TT from '../i18n';
-import { NavRow, SectionLabel, StatusDot, Chip, Button } from '@terjeballestad/bob';
+import { NavRow, SectionLabel, StatusDot, Chip, Button, Icon } from '@terjeballestad/bob';
+import { Box, CalendarDays, ChartColumn, ClipboardCheck, ReceiptText, Settings, Sun } from 'lucide-react';
 import { clsx } from 'clsx';
 import type { AppState, Entry } from '../../../shared/types';
 import type { UiActions, Route, SetRoute } from '../types';
@@ -41,36 +42,40 @@ export function Sidebar({
       </div>
       <nav className="flex flex-col gap-px">
         <NavRow
-          label={TT.t('Today')}
+          label={
+            running ? (
+              // A running timer: the live dot follows the label, since the icon holds the row's start.
+              <span className="inline-flex items-center gap-1.5">
+                {TT.t('Today')}
+                <StatusDot state="live" color="var(--bg-green)" size={7} />
+              </span>
+            ) : (
+              TT.t('Today')
+            )
+          }
           count={todayEntries.length || null}
           active={route.view === 'today'}
           onClick={() => setRoute({ view: 'today' })}
-          dot={
-            running ? (
-              <StatusDot state="live" color="var(--bg-green)" size={7} />
-            ) : (
-              <StatusDot state="outline" color="var(--bg-accent)" size={7} />
-            )
-          }
+          icon={Sun}
         />
         <NavRow
           label={TT.t('This week')}
           active={route.view === 'week'}
           onClick={() => setRoute({ view: 'week' })}
-          dot={<StatusDot state="dashed" size={7} />}
+          icon={CalendarDays}
         />
         <NavRow
           label={TT.t('Reports')}
           active={route.view === 'reports'}
           onClick={() => setRoute({ view: 'reports' })}
-          dot={<StatusDot state="dashed" size={7} />}
+          icon={ChartColumn}
         />
         {admin && (
           <NavRow
             label={TT.t('Invoice')}
             active={route.view === 'invoice'}
             onClick={() => setRoute({ view: 'invoice' })}
-            dot={<StatusDot state="dashed" size={7} />}
+            icon={ReceiptText}
           />
         )}
         {admin && (
@@ -79,7 +84,7 @@ export function Sidebar({
             count={reviewPending || null}
             active={route.view === 'review'}
             onClick={() => setRoute({ view: 'review' })}
-            dot={<StatusDot state="dashed" size={7} />}
+            icon={ClipboardCheck}
           />
         )}
       </nav>
@@ -95,7 +100,9 @@ export function Sidebar({
             })()}
             active={route.view === 'project' && route.code === project.code}
             onClick={() => setRoute({ view: 'project', code: project.code })}
-            dot={<StatusDot state="solid" color={TT.projColor(state, project.code)} size={7} />}
+            // A project's mark is its icon in the project's colour, as a kind icon carries its kind's
+            // colour (DD-042). Every other nav icon takes the label's colour.
+            icon={<Icon icon={Box} size="md" style={{ color: TT.projColor(state, project.code) }} />}
           />
         ))}
       </nav>
@@ -104,6 +111,7 @@ export function Sidebar({
           label={TT.t('Settings')}
           active={route.view === 'settings'}
           onClick={() => setRoute({ view: 'settings' })}
+          icon={Settings}
         />
         {/* SB-134: a stable anchor for the browser rung. Utility class names do not name the
             element, and the claim under test here is a NEGATIVE one — that this line claims no

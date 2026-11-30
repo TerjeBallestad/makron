@@ -1,6 +1,7 @@
 import React from 'react';
 import TT from '../../i18n';
 import { StatusDot, Button, IconButton } from '@terjeballestad/bob';
+import { Trash2 } from 'lucide-react';
 import { clsx } from 'clsx';
 import { projectText } from '../../projectColor';
 import { gridRow } from './cells';
@@ -94,9 +95,8 @@ export function EntryRow({ entry, state, ui, reg, nav, admin, locked }: EntryRow
         tabIndex={-1}
         aria-label={TT.t('Delete entry')}
         title={TT.t('Delete entry')}
-      >
-        ×
-      </IconButton>
+        icon={Trash2}
+      />
     </div>
   );
 }
