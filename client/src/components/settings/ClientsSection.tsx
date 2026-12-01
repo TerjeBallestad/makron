@@ -1,7 +1,7 @@
 import React from 'react';
 import TT, { head } from '../../i18n';
 import { SectionLabel, Button, IconButton, Input } from '@terjeballestad/bob';
-import { Archive } from 'lucide-react';
+import { Archive, Plus } from 'lucide-react';
 import { OptionSelect } from '../OptionSelect';
 import { makeClientId } from '../../clientIds';
 import { clsx } from 'clsx';
@@ -73,8 +73,8 @@ export function ClientsSection({ state, ui }: SettingsProps) {
       <SectionLabel
         className={sectionLabel}
         action={
-          <Button variant="ghost" size="sm" onClick={() => ui.addClient()}>
-            {TT.t('+ client')}
+          <Button variant="ghost" size="sm" icon={Plus} onClick={() => ui.addClient()}>
+            {TT.t('New client')}
           </Button>
         }
       >

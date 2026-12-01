@@ -1,6 +1,7 @@
 import React from 'react';
 import TT from '../../i18n';
-import { Chip, StatusDot } from '@terjeballestad/bob';
+import { Chip, Icon } from '@terjeballestad/bob';
+import { Box } from 'lucide-react';
 import { isAdmin } from '../../roles';
 import { sumMin } from './viewUtils';
 import type { AppState } from '../../../../shared/types';
@@ -36,7 +37,8 @@ export function ProjectPage({ state, ui, code }: ProjectPageProps) {
   return (
     <div className={page}>
       <div className="mb-1.5 flex items-baseline gap-2.5">
-        <StatusDot state="solid" color={TT.projColor(state, code)} size={9} className="self-center" />
+        {/* The project's mark, as in the sidebar: Box in the project colour (DD-042). */}
+        <Icon icon={Box} size="md" className={clsx('self-center', projectText(state, code))} />
         <span className={clsx('font-mono text-subhead', projectText(state, code))}>{code}</span>
         <h1 className={pageTitle}>{project.name}</h1>
       </div>

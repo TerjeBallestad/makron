@@ -1,7 +1,7 @@
 import React from 'react';
 import TT, { head } from '../../i18n';
 import { Chip, SectionLabel, Button, IconButton, Input } from '@terjeballestad/bob';
-import { KeyRound, Trash2 } from 'lucide-react';
+import { KeyRound, Plus, Trash2 } from 'lucide-react';
 import { OptionSelect } from '../OptionSelect';
 import { clsx } from 'clsx';
 import { headRow, row, section, sectionLabel, small, th } from './section';
@@ -9,7 +9,8 @@ import { headRow, row, section, sectionLabel, small, th } from './section';
 import type { AppState, User, Role } from '../../../../shared/types';
 import type { UiActions } from '../../types';
 
-const COLS = 'grid-cols-[1fr_1fr_110px_76px_26px]';
+// The password column holds an xs button with a 14px icon and its label: 96px keeps its padding.
+const COLS = 'grid-cols-[1fr_1fr_110px_96px_26px]';
 
 interface UserForm {
   name: string;
@@ -56,9 +57,10 @@ export function UsersSection({ state, ui }: UsersSectionProps) {
           <Button
             variant="ghost"
             size="sm"
+            icon={Plus}
             onClick={() => setForm(form ? null : { name: '', email: '', password: '', role: 'employee' })}
           >
-            {TT.t('+ user')}
+            {TT.t('New user')}
           </Button>
         }
       >

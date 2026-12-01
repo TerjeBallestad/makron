@@ -1,7 +1,7 @@
 import React from 'react';
 import TT, { head } from '../../i18n';
 import { SectionLabel, Button, IconButton, Input } from '@terjeballestad/bob';
-import { Trash2 } from 'lucide-react';
+import { Plus, Trash2 } from 'lucide-react';
 import { OptionSelect } from '../OptionSelect';
 import { clsx } from 'clsx';
 import { empty, headRow, hint, row, section, sectionLabel, small, th } from './section';
@@ -24,8 +24,8 @@ export function TasksSection({ state, ui }: SettingsProps) {
       <SectionLabel
         className={sectionLabel}
         action={
-          <Button variant="ghost" size="sm" onClick={() => ui.openTaskModal('')}>
-            {TT.t('+ task')}
+          <Button variant="ghost" size="sm" icon={Plus} onClick={() => ui.openTaskModal('')}>
+            {TT.t('New task')}
           </Button>
         }
       >

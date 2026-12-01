@@ -71,7 +71,7 @@ export function EntryRow({ entry, state, ui, reg, nav, admin, locked }: EntryRow
       <NoteCell entry={entry} ui={ui} reg={reg} nav={nav} />
       {admin && <BillCell entry={entry} ui={ui} reg={reg} nav={nav} />}
       <div className={HOURS_CELL}>
-        {running && <StatusDot state="live" color="var(--bg-green)" size={7} />}
+        {running && <StatusDot shape="live" />}
         {running && (
           // The stop button takes the hours' place while a running row is hovered.
           <Button
@@ -87,7 +87,7 @@ export function EntryRow({ entry, state, ui, reg, nav, admin, locked }: EntryRow
           {TT.fmtHours(min)}
         </span>
       </div>
-      {/* The delete "×", hidden until the row is hovered. */}
+      {/* The delete button, hidden until the row is hovered. */}
       <IconButton
         size="xs"
         className="invisible group-hover/row:visible"

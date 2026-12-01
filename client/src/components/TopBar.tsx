@@ -20,7 +20,7 @@ export function TopBar({ title, running, runningCode, todayMin, ui }: TopBarProp
       <span className="ml-auto flex items-center gap-2.5">
         {running && (
           <span className="flex items-center gap-1.75 rounded-btn border border-green-9/25 bg-green-tint px-2.25 py-0.75">
-            <StatusDot state="live" color="var(--bg-green)" size={7} />
+            <StatusDot shape="live" />
             <span className="font-mono text-tiny text-green">
               {(runningCode || TT.t('timer')) + ' ' + TT.fmtDur(TT.entryMinutes(running))}
             </span>

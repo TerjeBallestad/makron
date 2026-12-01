@@ -144,7 +144,7 @@ describe('DD-024: finishing the first run', () => {
 
     // The app is reachable now: the Users section is there.
     await app.page.locator('text=Settings').first().click();
-    await app.page.locator('button:has-text("+ user")').first().waitFor({ timeout: 15000 });
+    await app.page.getByRole('button', { name: 'New user', exact: true }).first().waitFor({ timeout: 15000 });
 
     // It STUCK. A reload is the moment a swallowed answer would show itself.
     await app.page.reload();

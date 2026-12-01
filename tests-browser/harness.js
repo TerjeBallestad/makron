@@ -106,7 +106,8 @@ export async function startApp(opts = {}) {
 
   await page.locator('text=Settings').first().waitFor({ timeout: 15000 });
   await page.locator('text=Settings').first().click();
-  await page.locator('button:has-text("+ client")').first().waitFor({ timeout: 15000 });
+  // Since Bob 2.2 the add buttons are a Plus icon and a label, found by their name.
+  await page.getByRole('button', { name: 'New client', exact: true }).first().waitFor({ timeout: 15000 });
 
   return { port, child, dataDir, browser, page, pageErrors };
 }
@@ -137,7 +138,7 @@ export async function stopApp(app) {
  * Tag the settings inputs we drive and read back what they currently DISPLAY.
  *
  * CSS-module class names are hashed, so the only stable anchors in the built bundle are the
- * button labels — walk up from `+ client` to the nearest ancestor that owns inputs. The values
+ * button labels — walk up from `New client` to the nearest ancestor that owns inputs. The values
  * returned are read straight off the DOM nodes, which is the whole point at this rung: what the
  * control shows, not what the store holds.
  *
@@ -145,11 +146,11 @@ export async function stopApp(app) {
  */
 export function readClientRows(page) {
   return page.evaluate(() => {
-    const button = [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === '+ client');
-    if (!button) throw new Error('no "+ client" button on the page — is this the Settings view?');
+    const button = [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'New client');
+    if (!button) throw new Error('no "New client" button on the page — is this the Settings view?');
     let section = button;
     while (section && section.querySelectorAll('input').length === 0) section = section.parentElement;
-    if (!section) throw new Error('found "+ client" but no inputs under any ancestor');
+    if (!section) throw new Error('found "New client" but no inputs under any ancestor');
     document.querySelectorAll('[data-tt]').forEach((e) => e.removeAttribute('data-tt'));
     return [...section.children]
       .filter((row) => row.querySelector('input'))
