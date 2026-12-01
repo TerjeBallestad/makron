@@ -1,8 +1,9 @@
 import React from 'react';
 import TT from '../i18n';
 import { NavRow, SectionLabel, StatusDot, Chip, Button, Icon } from '@terjeballestad/bob';
-import { Box, CalendarDays, ChartColumn, ClipboardCheck, ReceiptText, Settings, Sun } from 'lucide-react';
+import { Box, CalendarDays, ChartColumn, ClipboardCheck, LogOut, ReceiptText, Settings, Sun } from 'lucide-react';
 import { clsx } from 'clsx';
+import { projectText } from '../projectColor';
 import type { AppState, Entry } from '../../../shared/types';
 import type { UiActions, Route, SetRoute } from '../types';
 
@@ -42,21 +43,21 @@ export function Sidebar({
       </div>
       <nav className="flex flex-col gap-px">
         <NavRow
-          label={
-            running ? (
-              // A running timer: the live dot follows the label, since the icon holds the row's start.
-              <span className="inline-flex items-center gap-1.5">
-                {TT.t('Today')}
-                <StatusDot state="live" color="var(--bg-green)" size={7} />
-              </span>
-            ) : (
-              TT.t('Today')
-            )
-          }
+          label={TT.t('Today')}
           count={todayEntries.length || null}
           active={route.view === 'today'}
           onClick={() => setRoute({ view: 'today' })}
-          icon={Sun}
+          // A running timer: Bob's live shape takes the icon's place, at the status size (14px) in the
+          // 16px slot. Inside the label it was clipped by the label's overflow.
+          icon={
+            running ? (
+              <span className="flex size-4 items-center justify-center" data-tt="nav-timer">
+                <StatusDot shape="live" />
+              </span>
+            ) : (
+              Sun
+            )
+          }
         />
         <NavRow
           label={TT.t('This week')}
@@ -102,7 +103,7 @@ export function Sidebar({
             onClick={() => setRoute({ view: 'project', code: project.code })}
             // A project's mark is its icon in the project's colour, as a kind icon carries its kind's
             // colour (DD-042). Every other nav icon takes the label's colour.
-            icon={<Icon icon={Box} size="md" style={{ color: TT.projColor(state, project.code) }} />}
+            icon={<Icon icon={Box} size="md" className={projectText(state, project.code)} />}
           />
         ))}
       </nav>
@@ -125,8 +126,8 @@ export function Sidebar({
           <Chip mono={true} tone={admin ? 'green' : 'neutral'} className="shrink-0">
             {TT.t(state.user.role)}
           </Chip>
-          <Button variant="text" onClick={ui.logout} className="shrink-0 font-mono text-tiny text-muted">
-            {TT.t('sign out')}
+          <Button variant="ghost" size="xs" icon={LogOut} onClick={ui.logout} className="shrink-0">
+            {TT.t('Sign out')}
           </Button>
         </div>
       </div>

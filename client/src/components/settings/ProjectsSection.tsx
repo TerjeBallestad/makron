@@ -1,7 +1,7 @@
 import React from 'react';
 import TT, { head } from '../../i18n';
 import { SectionLabel, Button, IconButton, Input, SegToggle } from '@terjeballestad/bob';
-import { Archive } from 'lucide-react';
+import { Archive, Plus } from 'lucide-react';
 import { OptionSelect } from '../OptionSelect';
 import { clsx } from 'clsx';
 import { projectText } from '../../projectColor';
@@ -84,8 +84,8 @@ export function ProjectsSection({ state, ui }: SettingsProps) {
       <SectionLabel
         className={sectionLabel}
         action={
-          <Button variant="ghost" size="sm" onClick={() => ui.addProject()}>
-            {TT.t('+ project')}
+          <Button variant="ghost" size="sm" icon={Plus} onClick={() => ui.addProject()}>
+            {TT.t('New project')}
           </Button>
         }
       >

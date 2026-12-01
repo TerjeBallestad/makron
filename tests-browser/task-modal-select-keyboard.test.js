@@ -31,7 +31,7 @@ describe('New task modal: a project chosen with the keyboard', () => {
     const target = active[1];
     expect(target, 'the demo seed has at least two active projects').toBeTruthy();
 
-    await page.locator('button:has-text("+ task")').first().click();
+    await page.getByRole('button', { name: 'New task', exact: true }).first().click();
     const dialog = page.getByRole('dialog', { name: 'New task' });
     await dialog.waitFor({ timeout: 15000 });
     await page.keyboard.type(LABEL);

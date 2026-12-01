@@ -15,10 +15,10 @@ import { startApp, stopApp } from './harness.js';
  */
 async function identitySurfaces(page) {
   return {
-    usersSection: await page.locator('button:has-text("+ user")').count(),
+    usersSection: await page.getByRole('button', { name: 'New user', exact: true }).count(),
     passwordSection: await page.locator('input[placeholder="Current password"]').count(),
     reviewNav: await page.locator('text=Review').count(),
-    signOut: await page.locator('button:has-text("sign out")').count(),
+    signOut: await page.getByRole('button', { name: 'Sign out', exact: true }).count(),
     roleChip: await page.locator('text=admin').count(),
   };
 }

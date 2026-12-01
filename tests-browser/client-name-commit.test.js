@@ -36,7 +36,7 @@ describe('the client-name commit boundary', () => {
   it('the derived id is what the server stores after the name field blurs', async () => {
     const { page } = app;
 
-    await page.locator('button:has-text("+ client")').first().click();
+    await page.getByRole('button', { name: 'New client', exact: true }).first().click();
     await until(async () => (await readClientRows(page)).some((row) => /^client\d+$/.test(row.id)));
     const rows = await readClientRows(page);
     const fresh = rows.find((row) => /^client\d+$/.test(row.id));

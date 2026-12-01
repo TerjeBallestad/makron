@@ -11,7 +11,8 @@
 //   ReportsView's total hours as `clsx(cell, figure, num)` (text-figure and text-caption).
 // ## Verified red-green: 2026-11-28 (review) — the scan of Invoice and the project page now
 //   checks that each view is there: InvoiceView's totals as `num` fails 'invoice totals', and
-//   ProjectPage's StatusDot without className fails 'project page dot'.
+//   ProjectPage's StatusDot without className fails 'project page dot'. 2026-12-01: the dot is
+//   now the Box icon, and its `self-center` removed fails 'project page mark'.
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { request } from 'playwright';
 import { startApp, stopApp } from './harness.js';
@@ -119,7 +120,8 @@ describe('Bob text styles in the rendered views', () => {
     // The first project's page.
     await page.locator('aside nav').nth(1).locator('> *').first().click();
     await visit('Project page');
-    await count('project page dot', 'main .status-dot.self-center');
+    // The project's mark: Box in the project colour (DD-042), as in the sidebar.
+    await count('project page mark', 'main svg.icon.self-center');
 
     for (const [name, n] of Object.entries(seen)) expect(n, name).toBeGreaterThan(0);
     expect(found).toEqual({});

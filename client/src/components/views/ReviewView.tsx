@@ -221,7 +221,7 @@ export function ReviewView({ state, ui, onReviewChanged }: ViewProps) {
                           <button
                             key={seg.key}
                             className={clsx(
-                              'flex cursor-pointer items-center gap-2 rounded-chip border py-1 pr-2 pl-2.25',
+                              'flex cursor-pointer items-center gap-1.5 rounded-chip border py-1 pr-2 pl-2.25',
                               // The border names the state: see-through green or indigo over the page
                               // (DD-038); a locked segment is also committed, and its indigo wins.
                               seg.approved

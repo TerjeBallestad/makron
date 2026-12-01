@@ -70,7 +70,7 @@ export function WeekView({ state, ui }: ViewProps) {
             <div
               key={segment.key}
               className={clsx(
-                'surface-card flex items-center gap-2 rounded-chip border py-0.75 pr-1.25 pl-2.5',
+                'surface-card flex items-center gap-1.5 rounded-chip border py-0.75 pr-1.25 pl-2.5',
                 // The border is see-through green or indigo over the chip (DD-038). A locked
                 // segment is also committed, and its indigo wins.
                 isLocked ? 'border-indigo-9/45' : isCommitted ? 'border-green-9/40' : 'border-subtle',
