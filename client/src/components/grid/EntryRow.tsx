@@ -1,6 +1,6 @@
 import React from 'react';
 import TT from '../../i18n';
-import { StatusDot, Button, IconButton } from '@terjeballestad/bob';
+import { StatusDot, Button, IconButton, Tooltip } from '@terjeballestad/bob';
 import { Trash2 } from 'lucide-react';
 import { clsx } from 'clsx';
 import { projectText } from '../../projectColor';
@@ -47,6 +47,8 @@ export function EntryRow({ entry, state, ui, reg, nav, admin, locked }: EntryRow
           {proj && <span className={clsx('flex-none font-mono text-tiny', projectText(state, code))}>{proj.code}</span>}
           <span className="truncate text-item text-secondary">{entry.label || ''}</span>
           {/* SDD-002 ruling 6 (SB-025): the 'edited by admin' marker on a corrected line. */}
+          {/* A native title, kept on purpose: the marker is text, not a control, and the title
+              spells out its short word. Bob's Tooltip needs a focusable child (SB-038). */}
           {entry.editedByAdmin && (
             <span className="flex-none font-mono text-tiny text-accent" title={TT.t('edited by admin')}>
               ✎ {TT.t('edited')}
@@ -87,16 +89,18 @@ export function EntryRow({ entry, state, ui, reg, nav, admin, locked }: EntryRow
           {TT.fmtHours(min)}
         </span>
       </div>
-      {/* The delete button, hidden until the row is hovered. */}
-      <IconButton
-        size="xs"
-        className="invisible group-hover/row:visible"
-        onClick={() => ui.remove(entry.id)}
-        tabIndex={-1}
-        aria-label={TT.t('Delete entry')}
-        title={TT.t('Delete entry')}
-        icon={Trash2}
-      />
+      {/* The delete button, hidden until the row is hovered. Out of the tab order, so its
+          tooltip shows on hover only. */}
+      <Tooltip label={TT.t('Delete entry')} delay="toolbar">
+        <IconButton
+          size="xs"
+          className="invisible group-hover/row:visible"
+          onClick={() => ui.remove(entry.id)}
+          tabIndex={-1}
+          aria-label={TT.t('Delete entry')}
+          icon={Trash2}
+        />
+      </Tooltip>
     </div>
   );
 }

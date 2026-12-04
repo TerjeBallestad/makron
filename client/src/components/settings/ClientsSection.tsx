@@ -1,6 +1,6 @@
 import React from 'react';
 import TT, { head } from '../../i18n';
-import { SectionLabel, Button, IconButton, Input } from '@terjeballestad/bob';
+import { SectionLabel, Button, IconButton, Input, Tooltip } from '@terjeballestad/bob';
 import { Archive, Plus } from 'lucide-react';
 import { OptionSelect } from '../OptionSelect';
 import { makeClientId } from '../../clientIds';
@@ -117,13 +117,14 @@ export function ClientsSection({ state, ui }: SettingsProps) {
             onChange={(e) => ui.updateClient(client.id, { rate: e.target.value === '' ? null : +e.target.value || 0 })}
             className={smallMono}
           />
-          <IconButton
-            size="xs"
-            onClick={() => ui.archiveClient(client.id)}
-            aria-label={TT.t('Archive')}
-            title={TT.t('Archive')}
-            icon={Archive}
-          />
+          <Tooltip label={TT.t('Archive')} delay="toolbar">
+            <IconButton
+              size="xs"
+              onClick={() => ui.archiveClient(client.id)}
+              aria-label={TT.t('Archive')}
+              icon={Archive}
+            />
+          </Tooltip>
         </div>
       ))}
       {activeClients.length === 0 && <div className={empty}>{TT.t('No clients yet.')}</div>}

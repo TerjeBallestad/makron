@@ -304,6 +304,7 @@ export function ReviewView({ state, ui, onReviewChanged }: ViewProps) {
                               defaultValue={entry.label || ''}
                               onBlur={(e) => editEntry(entry.id, { label: e.target.value })}
                             />
+                            {/* A native title, kept on purpose, as on the grid's marker (EntryRow). */}
                             {entry.editedByAdmin && (
                               <span
                                 className="flex-none font-mono text-tiny text-accent"
