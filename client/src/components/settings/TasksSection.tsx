@@ -1,6 +1,6 @@
 import React from 'react';
 import TT, { head } from '../../i18n';
-import { SectionLabel, Button, IconButton, Input } from '@terjeballestad/bob';
+import { SectionLabel, Button, IconButton, Input, Tooltip } from '@terjeballestad/bob';
 import { Plus, Trash2 } from 'lucide-react';
 import { OptionSelect } from '../OptionSelect';
 import { clsx } from 'clsx';
@@ -57,13 +57,14 @@ export function TasksSection({ state, ui }: SettingsProps) {
             )}
             className={small}
           />
-          <IconButton
-            size="xs"
-            onClick={() => ui.removeTask(task.id)}
-            aria-label={TT.t('Delete task')}
-            title={TT.t('Delete task')}
-            icon={Trash2}
-          />
+          <Tooltip label={TT.t('Delete task')} delay="toolbar">
+            <IconButton
+              size="xs"
+              onClick={() => ui.removeTask(task.id)}
+              aria-label={TT.t('Delete task')}
+              icon={Trash2}
+            />
+          </Tooltip>
         </div>
       ))}
       {state.tasks.length === 0 && <div className={empty}>{TT.t('No tasks yet — create one from the time grid.')}</div>}

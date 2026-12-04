@@ -1,6 +1,6 @@
 import React from 'react';
 import TT, { head } from '../../i18n';
-import { SectionLabel, Button, IconButton, Input, SegToggle } from '@terjeballestad/bob';
+import { SectionLabel, Button, IconButton, Input, SegToggle, Tooltip } from '@terjeballestad/bob';
 import { Archive, Plus } from 'lucide-react';
 import { OptionSelect } from '../OptionSelect';
 import { clsx } from 'clsx';
@@ -135,13 +135,14 @@ export function ProjectsSection({ state, ui }: SettingsProps) {
             value={project.billable === false ? 'nb' : 'bill'}
             onChange={(v) => ui.updateProject(project.code, { billable: v === 'bill' })}
           />
-          <IconButton
-            size="xs"
-            onClick={() => ui.archiveProject(project.code)}
-            aria-label={TT.t('Archive')}
-            title={TT.t('Archive')}
-            icon={Archive}
-          />
+          <Tooltip label={TT.t('Archive')} delay="toolbar">
+            <IconButton
+              size="xs"
+              onClick={() => ui.archiveProject(project.code)}
+              aria-label={TT.t('Archive')}
+              icon={Archive}
+            />
+          </Tooltip>
         </div>
       ))}
       <div className={hint}>

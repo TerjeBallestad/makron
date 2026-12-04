@@ -1,6 +1,6 @@
 import React from 'react';
 import TT from '../../i18n';
-import { StatusDot, SectionLabel, Button, IconButton, Chip } from '@terjeballestad/bob';
+import { StatusDot, SectionLabel, Button, IconButton, Chip, Tooltip } from '@terjeballestad/bob';
 import { Check, ChevronLeft, ChevronRight } from 'lucide-react';
 import { TimeGrid } from '../grid/TimeGrid';
 import { GridFooter } from '../grid/GridFooter';
@@ -50,13 +50,18 @@ export function WeekView({ state, ui }: ViewProps) {
           {TT.fmtDayShort(days[0]) + ' → ' + TT.fmtDayShort(days[6]) + ' · ' + weekInfo.year}
         </span>
         <span className="ml-auto flex gap-1.5">
-          <IconButton onClick={() => setOffset(offset - 1)} aria-label={TT.t('Previous week')} icon={ChevronLeft} />
+          {/* The week toolbar: icon-only arrows, so each has a tooltip. Makron has no week key. */}
+          <Tooltip label={TT.t('Previous week')} delay="toolbar">
+            <IconButton onClick={() => setOffset(offset - 1)} aria-label={TT.t('Previous week')} icon={ChevronLeft} />
+          </Tooltip>
           {offset !== 0 && (
             <Button variant="ghost" size="sm" onClick={() => setOffset(0)}>
               {TT.t('this week')}
             </Button>
           )}
-          <IconButton onClick={() => setOffset(offset + 1)} aria-label={TT.t('Next week')} icon={ChevronRight} />
+          <Tooltip label={TT.t('Next week')} delay="toolbar">
+            <IconButton onClick={() => setOffset(offset + 1)} aria-label={TT.t('Next week')} icon={ChevronRight} />
+          </Tooltip>
         </span>
       </div>
       {/* Unconditional: TT.weekSegments walks the week's 7 dates and always returns at least one
