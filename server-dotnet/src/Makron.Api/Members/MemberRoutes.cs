@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-using Npgsql;
 using Makron.Api.Auth;
 using Makron.Api.Data;
 
@@ -51,11 +50,11 @@ public static class MemberRoutes
         var email = Emails.Normalize(request.Email);
         if (!email.Contains('@'))
         {
-            return Invalid("email", "An email address is required");
+            return Answers.Invalid("email", "An email address is required");
         }
         if (request.Role is not { } role)
         {
-            return Invalid("role", "The role is admin or employee");
+            return Answers.Invalid("role", "The role is admin or employee");
         }
 
         var user = await db.Users.SingleOrDefaultAsync(u => u.Email == email);
@@ -63,7 +62,7 @@ public static class MemberRoutes
         {
             if (string.IsNullOrWhiteSpace(request.Name))
             {
-                return Invalid("name", "The name cannot be empty");
+                return Answers.Invalid("name", "The name cannot be empty");
             }
             if (!Passwords.LongEnough(request.Password))
             {
@@ -91,10 +90,7 @@ public static class MemberRoutes
             // One save is one transaction: no login is left behind without its membership.
             await db.SaveChangesAsync();
         }
-        catch (DbUpdateException ex)
-            when (ex.InnerException
-                    is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation }
-            )
+        catch (DbUpdateException ex) when (ex.IsUniqueViolation())
         {
             return Results.Conflict();
         }
@@ -112,7 +108,7 @@ public static class MemberRoutes
     ) =>
         request.Role is { } role
             ? ChangeMember(id, db, me, member => member.Role = role)
-            : Task.FromResult(Invalid("role", "The role is admin or employee"));
+            : Task.FromResult(Answers.Invalid("role", "The role is admin or employee"));
 
     private static Task<IResult> Deactivate(Guid id, MakronDb db, CurrentUser me) =>
         ChangeMember(id, db, me, member => member.DeactivatedAt ??= DateTimeOffset.UtcNow);
@@ -132,9 +128,7 @@ public static class MemberRoutes
     )
     {
         await using var transaction = await db.Database.BeginTransactionAsync();
-        await db.Database.ExecuteSqlAsync(
-            $"SELECT 1 FROM companies WHERE id = {me.CompanyId} FOR UPDATE"
-        );
+        await db.LockCompany(me.CompanyId);
 
         var member = await InCompany(db, me).SingleOrDefaultAsync(m => m.Id == id);
         if (member == null)
@@ -149,7 +143,7 @@ public static class MemberRoutes
         if (!hasAdmin)
         {
             // Leaving without a commit rolls the change back.
-            return Conflict("The company needs at least one active admin");
+            return Answers.Conflict("The company needs at least one active admin");
         }
 
         if (member.DeactivatedAt != null)
@@ -183,7 +177,7 @@ public static class MemberRoutes
         if (member.UserId == me.UserId)
         {
             // The own password needs the current one, so a stolen session cannot replace it.
-            return Conflict("Change your own password with /api/me/password");
+            return Answers.Conflict("Change your own password with /api/me/password");
         }
         // One login serves every company. An admin who could set this password could log in to
         // the person's other companies too.
@@ -193,7 +187,7 @@ public static class MemberRoutes
             )
         )
         {
-            return Conflict("This person also belongs to another company");
+            return Answers.Conflict("This person also belongs to another company");
         }
 
         var user = await db.Users.SingleAsync(u => u.Id == member.UserId);
@@ -203,10 +197,4 @@ public static class MemberRoutes
         await db.SaveChangesAsync();
         return Results.NoContent();
     }
-
-    private static IResult Conflict(string detail) =>
-        Results.Problem(detail, statusCode: StatusCodes.Status409Conflict);
-
-    private static IResult Invalid(string field, string message) =>
-        Results.ValidationProblem(new Dictionary<string, string[]> { [field] = [message] });
 }

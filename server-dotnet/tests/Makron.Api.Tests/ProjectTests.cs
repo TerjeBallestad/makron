@@ -17,9 +17,9 @@ public class ProjectTests(MakronFactory factory) : IClassFixture<MakronFactory>
             Name = "Initech",
         };
         await Save(client);
-        await Assign("ada@turtle.test", await NewProject("SEEN", clientId: client.Id));
+        await Assign("carol@both.test", await NewProject("SEEN", clientId: client.Id));
 
-        var list = await ProjectsOf("ada@turtle.test");
+        var list = await ProjectsOf("carol@both.test");
         var seen = Assert.Single(list, p => p.Code == "SEEN");
         Assert.Equal("Initech", seen.ClientName);
     }
@@ -27,22 +27,22 @@ public class ProjectTests(MakronFactory factory) : IClassFixture<MakronFactory>
     [Fact]
     public async Task A_person_does_not_see_a_project_they_are_not_assigned_to()
     {
-        await Assign("carol@both.test", await NewProject("NOTADA"));
-        Assert.DoesNotContain(await ProjectsOf("ada@turtle.test"), p => p.Code == "NOTADA");
+        await Assign("ada@turtle.test", await NewProject("NOTCAROL"));
+        Assert.DoesNotContain(await ProjectsOf("carol@both.test"), p => p.Code == "NOTCAROL");
     }
 
     [Fact]
     public async Task An_ended_assignment_hides_the_project()
     {
-        await Assign("ada@turtle.test", await NewProject("ENDED"), ended: true);
-        Assert.DoesNotContain(await ProjectsOf("ada@turtle.test"), p => p.Code == "ENDED");
+        await Assign("carol@both.test", await NewProject("ENDED"), ended: true);
+        Assert.DoesNotContain(await ProjectsOf("carol@both.test"), p => p.Code == "ENDED");
     }
 
     [Fact]
     public async Task An_archived_project_is_hidden()
     {
-        await Assign("ada@turtle.test", await NewProject("GONE", archived: true));
-        Assert.DoesNotContain(await ProjectsOf("ada@turtle.test"), p => p.Code == "GONE");
+        await Assign("carol@both.test", await NewProject("GONE", archived: true));
+        Assert.DoesNotContain(await ProjectsOf("carol@both.test"), p => p.Code == "GONE");
     }
 
     [Fact]
@@ -62,9 +62,9 @@ public class ProjectTests(MakronFactory factory) : IClassFixture<MakronFactory>
     [Fact]
     public async Task The_list_has_no_rate()
     {
-        await Assign("ada@turtle.test", await NewProject("NORATE"), rate: 1500m);
+        await Assign("carol@both.test", await NewProject("NORATE"), rate: 1500m);
 
-        var http = await factory.LoginAs("ada@turtle.test");
+        var http = await factory.LoginInTurtle("carol@both.test");
         var json = await http.GetFromJsonAsync<JsonElement>("/api/projects");
         var project = json.EnumerateArray()
             .Single(p => p.GetProperty("code").GetString() == "NORATE");
@@ -84,7 +84,7 @@ public class ProjectTests(MakronFactory factory) : IClassFixture<MakronFactory>
 
     private async Task<List<ProjectBody>> ProjectsOf(string email)
     {
-        var http = await factory.LoginAs(email);
+        var http = await factory.LoginInTurtle(email);
         return (await http.GetFromJsonAsync<List<ProjectBody>>("/api/projects"))!;
     }
 

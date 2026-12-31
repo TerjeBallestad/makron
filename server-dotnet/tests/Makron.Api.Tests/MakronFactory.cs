@@ -91,6 +91,15 @@ public class MakronFactory : WebApplicationFactory<Program>, IAsyncLifetime
         return http;
     }
 
+    // Carol works in two companies and must choose one. This chooses Turtle AS.
+    public async Task<HttpClient> LoginInTurtle(string email)
+    {
+        var http = await LoginAs(email);
+        var res = await http.PostAsJsonAsync("/api/session/company", new { companyId = Turtle.Id });
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        return http;
+    }
+
     // A MakronDb outside any request, so no company is chosen and the query filters hide
     // every company's rows. Tests that read back use IgnoreQueryFilters().
     public async Task<T> WithDb<T>(Func<MakronDb, Task<T>> work)
