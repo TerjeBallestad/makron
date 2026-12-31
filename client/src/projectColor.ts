@@ -20,3 +20,11 @@ export const PROJECT_TEXT: Record<ProjectColorStep, string> = {
 
 /** The text colour class of a project's code, as TT.projColor colours it. */
 export const projectText = (state: Catalog, code: string | null): string => PROJECT_TEXT[TT.projColor(state, code)];
+
+/** The same for the .NET server's projects. A project's id tells when it was made, so in that order
+ *  a new project does not change the colour of the others. */
+export const projectClass = (projects: { id: string }[], id: string): string => {
+  const catalog = { projects: projects.map((project) => ({ code: project.id })) };
+  catalog.projects.sort((a, b) => (a.code < b.code ? -1 : 1));
+  return projectText(catalog as Catalog, id);
+};

@@ -125,6 +125,14 @@ const NO: Record<string, string> = {
   'entries link to a task; the task carries the project (and through it, client, rate and rounding).':
     'rader knyttes til en oppgave; oppgaven eier prosjektet (og dermed kunde, timepris og avrunding).',
   // auth & users
+  'Wrong email or password': 'Feil e-post eller passord',
+  'Too many attempts. Wait a while and try again.': 'For mange forsøk. Vent litt og prøv igjen.',
+  'Cannot reach the server. Try again.': 'Får ikke kontakt med serveren. Prøv igjen.',
+  'Cannot reach the server. Trying again…': 'Får ikke kontakt med serveren. Prøver igjen…',
+  'Which company are you working in?': 'Hvilket firma jobber du i nå?',
+  Company: 'Firma',
+  'No projects yet': 'Ingen prosjekter ennå',
+  'This screen has not moved to the new server yet.': 'Denne siden er ikke flyttet til den nye serveren ennå.',
   'Sign in': 'Logg inn',
   Email: 'E-post',
   Password: 'Passord',

@@ -12,11 +12,11 @@
     "mk": "bin/mk.mjs"
   },
   "scripts": {
-    "dev": "concurrently -n api,web -c blue,green \"npm run dev -w server\" \"npm run dev -w client\"",
+    "dev": "concurrently -n api,web -c blue,green \"dotnet run --project server-dotnet/src/Makron.Api\" \"npm run dev -w client\"",
     "build": "npm run build -w client",
     "start": "npm run start -w server",
     "test": "vitest run --dir tests",
-    "test:browser": "npm run build && vitest run --dir tests-browser",
+    "test:browser": "npm run build && dotnet build server-dotnet/src/Makron.Api && vitest run --dir tests-browser --exclude \"**/not-moved/**\"",
     "api-types": "npm run generate -w tools/api-types",
     "typecheck": "tsc -p client && tsc -p .",
     "format": "prettier --write .",

@@ -14,13 +14,15 @@ interface OptionSelectProps {
   className?: string;
   /** FormRow's label names the select by this id; Bob's Select puts it on the trigger. */
   id?: string;
+  /** The name for a screen reader, when no visible label names the select. */
+  label?: string;
 }
 
 /** Bob 1.0's Select (Base UI, DD-036) with Makron's 0.x shape: an options list and the value.
  *  An empty-string value is an item like any other ("— no project"), so the guard tests null.
  *  Base UI also reports a pick of the item that is already chosen; a native select did not, so
  *  onChange skips it, and no save goes out with no change. */
-export function OptionSelect({ options, value, onChange, className, id }: OptionSelectProps) {
+export function OptionSelect({ options, value, onChange, className, id, label }: OptionSelectProps) {
   return (
     <Select
       items={options}
@@ -30,7 +32,7 @@ export function OptionSelect({ options, value, onChange, className, id }: Option
         if (next !== null && next !== value) onChange(next);
       }}
     >
-      <SelectTrigger className={className}>
+      <SelectTrigger className={className} aria-label={label}>
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
