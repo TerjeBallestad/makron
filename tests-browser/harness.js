@@ -1,177 +1,148 @@
-// The browser rung's plumbing (DD-013).
+// The browser rung's plumbing (DD-013). Not under `tests/`: `npm test` stays fast and needs no
+// Docker.
 //
-// Deliberately NOT under `tests/` — `npm test` is `vitest run --dir tests` and must stay the
-// fast, always-green gate. A flaky browser suite erodes trust in the whole ladder faster than
-// no browser suite does, so this lives one directory over and runs only from `test:browser`.
-//
-// The app under test is the REAL built client (`client/dist`) served by the API server itself,
-// so there is one origin and one process: no vite, no proxy, no fixture framework. Every run
-// gets a throwaway MK_DATA_DIR, and the server is killed by its OWN pid — never by pattern,
-// because `pkill -f` has previously taken out the user's editor.
-import { spawn } from 'node:child_process';
-import { mkdtempSync } from 'node:fs';
+// Each app is the real thing: the .NET server on its own empty Postgres, its first admin made by
+// the create-admin command, and the built client in front with /api passed on to the server.
+import { execFileSync, spawn } from 'node:child_process';
+import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve, dirname } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { existsSync } from 'node:fs';
-import { chromium } from 'playwright';
+import { chromium, request } from 'playwright';
+import { preview } from 'vite';
 import { freePort } from '../tests/util.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const SERVER = join(ROOT, 'server', 'src', 'index.js');
-const CLIENT_DIST = join(ROOT, 'client', 'dist', 'index.html');
+const API = join(ROOT, 'server-dotnet/src/Makron.Api');
+const DLL = join(API, 'bin/Debug/net10.0/Makron.Api.dll');
 
-export const ADMIN_EMAIL = 'admin@timeturtle.local';
-export const ADMIN_PASSWORD = 'browserpw';
-/**
- * DD-024 clause 2: the password `server/src/config.js` publishes, and the only one `<Login>` is
- * ever allowed to state back. Written here as a literal rather than imported, deliberately — a
- * test that imports the constant it is checking asserts nothing about the value.
- */
-export const PUBLISHED_PASSWORD = 'turtle';
+export const ADMIN = { email: 'ada@turtle.test', name: 'Ada', password: 'correct horse battery' };
+export const COMPANY = 'Turtle AS';
 
-/**
- * Spawn a server with its own data directory on a free port, wait until it answers, and open a
- * headless chromium page already logged in and sitting on Settings.
- */
-export async function startApp(opts = {}) {
-  if (!existsSync(CLIENT_DIST)) {
-    throw new Error(`no built client at ${CLIENT_DIST} — run \`npm run build\` (test:browser does this for you)`);
-  }
-  const dataDir = mkdtempSync(join(tmpdir(), 'tt-browser-data-'));
-  const port = await freePort();
-  const child = spawn('node', [SERVER], {
-    env: {
-      ...process.env,
-      PORT: String(port),
-      MK_DATA_DIR: dataDir,
-      // `onboarding` cases get NOTHING seeded, and that is not tidiness: DD-024 clause 3 makes the
-      // demo content a step the first run ASKS for, so an onboarding case that boots with demo
-      // hours already in it is not the fresh install it claims to be. Every other case keeps the
-      // boot seed it has always had.
-      MK_SEED_DEMO: opts.onboarding ? '0' : '1',
-      // DD-024 clause 2: `defaultPassword: true` leaves MK_ADMIN_PASSWORD UNSET, so the seeded
-      // admin carries the password this repo publishes and the login hint is in force. Every other
-      // case sets its own password, which is also what keeps the hint out of their way.
-      ...(opts.defaultPassword ? {} : { MK_ADMIN_PASSWORD: ADMIN_PASSWORD }),
-    },
-    stdio: ['ignore', 'pipe', 'pipe'],
-  });
-  // Drained, not read — nothing here pretends to assert on the boot banner.
-  child.stdout.on('data', () => {});
-  child.stderr.on('data', (d) => process.stderr.write(`[server:${port}] ${d}`));
-  let exited = null;
-  child.on('exit', (code) => {
-    exited = code;
-  });
-  for (let i = 0; ; i++) {
-    if (exited !== null) throw new Error(`server on ${port} exited with code ${exited} before becoming ready`);
-    if (i > 150) throw new Error(`server on ${port} did not become ready`);
-    try {
-      const res = await fetch(`http://localhost:${port}/api/me`);
-      if (res.status) break;
-    } catch {
-      /* not up yet */
-    }
-    await new Promise((r) => setTimeout(r, 100));
-  }
-
-  const browser = await chromium.launch({ headless: true });
-  // opts.pageOptions: extra Playwright page options, for example a touch device.
-  const page = await browser.newPage({ viewport: { width: 1400, height: 1000 }, ...opts.pageOptions });
-  const pageErrors = [];
-  page.on('pageerror', (e) => pageErrors.push(e.message));
-
-  await page.goto(`http://localhost:${port}`);
-
-  // THE FIRST RUN COMES FIRST (DD-024 / SB-158). On a fresh install there is no login form to
-  // sign into until the question is answered, so this answers it and then signs in.
-  //
-  // Nothing here is a "dismiss it if it happens to be there" branch: the server decides on
-  // conditions this function controls exactly — one user, nothing answered — so the first run is
-  // always present here. A timing-dependent probe would be a flake source in every browser test.
-  //
-  // `onboarding: true` stops HERE, with the question on screen and unanswered, for the tests whose
-  // subject is the first run itself.
-  if (opts.onboarding) return { port, child, dataDir, browser, page, pageErrors };
-  // The demo box is left unchecked: these cases build their own data and `MK_SEED_DEMO=1` has
-  // already seeded at boot.
-  await page.locator('[data-tt="first-run-demo-submit"]').waitFor({ timeout: 15000 });
-  await page.locator('[data-tt="first-run-demo-submit"]').click();
-
-  await page.locator('input[type=text]').waitFor({ timeout: 15000 });
-  await page.locator('input[type=text]').fill(ADMIN_EMAIL);
-  await page.locator('input[type=password]').fill(opts.defaultPassword ? PUBLISHED_PASSWORD : ADMIN_PASSWORD);
-  await page.locator('button:has-text("Sign in")').click();
-
-  await page.locator('text=Settings').first().waitFor({ timeout: 15000 });
-  await page.locator('text=Settings').first().click();
-  // Since Bob 2.2 the add buttons are a Plus icon and a label, found by their name.
-  await page.getByRole('button', { name: 'New client', exact: true }).first().waitFor({ timeout: 15000 });
-
-  return { port, child, dataDir, browser, page, pageErrors };
-}
-
-// SB-095's `loginAs` helper opened a SECOND browser session in its own cookie jar, for role
-// claims at this rung. Its only caller was mirror-block-roles.test.js, which SB-181 deleted with
-// the mirror, so the helper went with it rather than standing here as an argument for a test
-// that is not in the suite. Note what that leaves: NO browser test opens a non-admin session, so
-// nothing at this rung guards the employee's grid rendering money-free and locked. That gap is
-// PRE-EXISTING, not SB-181's — the deleted session only ever asserted the `Mirror paused` notice,
-// never the grid. The role rules themselves are held at the api rung, which is where they are
-// enforced: tests/api.test.js proves a committed segment is read-only for an employee (edits,
-// adds and deletes all reverted) and that rates come back null. See SB-185.
-
-/** Tear down page, browser and server. The server dies by explicit pid, never by pattern. */
-export async function stopApp(app) {
-  if (!app) return;
-  await app.browser?.close().catch(() => {});
-  if (app.child && app.child.exitCode === null) {
-    await new Promise((ok) => {
-      app.child.on('exit', ok);
-      process.kill(app.child.pid, 'SIGKILL');
-    });
-  }
-}
-
-/**
- * Tag the settings inputs we drive and read back what they currently DISPLAY.
- *
- * CSS-module class names are hashed, so the only stable anchors in the built bundle are the
- * button labels — walk up from `New client` to the nearest ancestor that owns inputs. The values
- * returned are read straight off the DOM nodes, which is the whole point at this rung: what the
- * control shows, not what the store holds.
- *
- * @param {import('playwright').Page} page
- */
-export function readClientRows(page) {
-  return page.evaluate(() => {
-    const button = [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'New client');
-    if (!button) throw new Error('no "New client" button on the page — is this the Settings view?');
-    let section = button;
-    while (section && section.querySelectorAll('input').length === 0) section = section.parentElement;
-    if (!section) throw new Error('found "New client" but no inputs under any ancestor');
-    document.querySelectorAll('[data-tt]').forEach((e) => e.removeAttribute('data-tt'));
-    return [...section.children]
-      .filter((row) => row.querySelector('input'))
-      .map((row, i) => {
-        const inputs = row.querySelectorAll('input');
-        inputs[0].setAttribute('data-tt', `c${i}-id`);
-        inputs[1].setAttribute('data-tt', `c${i}-name`);
-        return { i, id: inputs[0].value, name: inputs[1].value };
-      });
-  });
-}
-
-/**
- * Poll until `predicate` holds or the budget runs out. A save is debounced, so the alternative is
- * a fixed sleep — which is either flaky or slow, and usually both.
- */
-export async function until(predicate, { timeout = 15000, step = 150 } = {}) {
-  const deadline = Date.now() + timeout;
+export async function until(check, { timeout = 10000, step = 100 } = {}) {
+  const end = Date.now() + timeout;
   for (;;) {
-    if (await predicate()) return true;
-    if (Date.now() > deadline) return false;
-    await new Promise((r) => setTimeout(r, step));
+    if (await check()) return true;
+    if (Date.now() > end) return false;
+    await new Promise((ok) => setTimeout(ok, step));
   }
+}
+
+const docker = (...args) => execFileSync('docker', args, { encoding: 'utf8' }).trim();
+
+/** The running app. Give the result to stopApp, also when a later step fails. */
+export async function startApp({ env = {} } = {}) {
+  if (!existsSync(DLL)) throw new Error('no built server: run `npm run test:browser`, which builds it');
+  const app = { stops: [] };
+  try {
+    const pg = docker('run', '-d', '--rm', '-e', 'POSTGRES_PASSWORD=test', '-p', '127.0.0.1::5432', 'postgres:18');
+    app.stops.push(() => docker('rm', '-f', '-v', pg));
+    const pgPort = docker('port', pg, '5432').split(':').pop();
+    // Over TCP: while Postgres sets itself up it answers on its socket only, and then restarts.
+    const ready = () => {
+      try {
+        docker('exec', pg, 'pg_isready', '-h', '127.0.0.1');
+        return true;
+      } catch {
+        return false;
+      }
+    };
+    if (!(await until(ready, { timeout: 60000 }))) throw new Error('Postgres did not start');
+
+    const dir = mkdtempSync(join(tmpdir(), 'makron-browser-'));
+    app.stops.push(() => rmSync(dir, { recursive: true }));
+    const [key, cert, pfx] = ['key.pem', 'cert.pem', 'keys.pfx'].map((name) => join(dir, name));
+    const openssl = (...args) => execFileSync('openssl', args, { stdio: 'pipe' });
+    openssl('req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', key, '-out', cert, '-subj', '/CN=test');
+    openssl('pkcs12', '-export', '-inkey', key, '-in', cert, '-out', pfx, '-passout', 'pass:test');
+
+    const port = await freePort();
+    app.api = `http://127.0.0.1:${port}`;
+    const options = {
+      cwd: API,
+      env: {
+        ...process.env,
+        ConnectionStrings__makron: `Host=127.0.0.1;Port=${pgPort};Database=postgres;Username=postgres;Password=test`,
+        KeyCertificate__Path: pfx,
+        KeyCertificate__Password: 'test',
+        ASPNETCORE_URLS: app.api,
+        ...env,
+      },
+    };
+    /** A new company and its admin, as the operator makes them. */
+    app.createAdmin = (company, { email, name, password }) =>
+      execFileSync('dotnet', [DLL, 'create-admin', '--company', company, '--email', email, '--name', name], {
+        ...options,
+        input: password + '\n',
+        stdio: 'pipe',
+      });
+    app.createAdmin(COMPANY, ADMIN);
+    let log = '';
+    /** Starts the server, again after stopServer. */
+    app.startServer = async () => {
+      const child = spawn('dotnet', [DLL], { ...options, stdio: ['ignore', 'pipe', 'pipe'] });
+      app.server = child;
+      for (const out of [child.stdout, child.stderr]) out.on('data', (text) => (log += text));
+      const answers = () =>
+        fetch(`${app.api}/api/health`).then(
+          (res) => res.ok,
+          () => false,
+        );
+      if (!(await until(answers, { timeout: 60000 }))) throw new Error('the server did not start:\n' + log);
+    };
+    app.stopServer = () =>
+      new Promise((done) => {
+        if (!app.server || app.server.exitCode !== null || app.server.signalCode !== null) return done();
+        app.server.once('exit', done);
+        app.server.kill();
+      });
+    app.stops.push(() => app.stopServer());
+    await app.startServer();
+
+    const web = await preview({
+      root: join(ROOT, 'client'),
+      logLevel: 'silent',
+      preview: { port: await freePort(), strictPort: true, host: '127.0.0.1', proxy: { '/api': app.api } },
+    });
+    app.stops.push(() => web.close());
+    app.url = web.resolvedUrls.local[0];
+
+    app.browser = await chromium.launch();
+    app.stops.push(() => app.browser.close());
+    return app;
+  } catch (err) {
+    await stopApp(app);
+    throw err;
+  }
+}
+
+export async function stopApp(app) {
+  for (const stop of (app?.stops ?? []).splice(0).reverse()) await stop();
+}
+
+/** A page of its own, in a browser session of its own, at the app's first screen. */
+export async function openPage(app, options = {}) {
+  const context = await app.browser.newContext({ locale: 'en-US', ...options });
+  const page = await context.newPage();
+  await page.goto(app.url);
+  return page;
+}
+
+export async function signIn(page, { email, password } = ADMIN) {
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Password').fill(password);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+}
+
+/** Calls to the API as this person, to set up data without the screens. */
+export async function apiAs(app, { email, password } = ADMIN) {
+  const http = await request.newContext({ baseURL: app.api });
+  const call = async (method, path, data) => {
+    const res = await http.fetch(path, { method, data });
+    if (!res.ok()) throw new Error(`${method} ${path}: ${res.status()} ${await res.text()}`);
+    const text = await res.text();
+    return text ? JSON.parse(text) : null;
+  };
+  await call('POST', '/api/login', { email, password });
+  return call;
 }

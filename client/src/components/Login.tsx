@@ -1,34 +1,8 @@
 import React from 'react';
 import TT from '../i18n';
 import { Button, FormRow, Input } from '@terjeballestad/bob';
-import { api } from '../api';
-import type { FirstRunResponse } from '../../../shared/types';
+import { login, ServerError } from '../server';
 
-interface LoginProps {
-  onLogin: () => void;
-  /**
-   * DD-024 clause 2 — the seeded admin still carries the password this repo publishes, so say it.
-   * `null` for every other caller, and that covers three different ones at once: the password has
-   * been changed, an operator set their own `MK_ADMIN_PASSWORD`, or the probe 404'd because this
-   * browser is not on the machine the server runs on.
-   */
-  defaultLogin: FirstRunResponse['defaultLogin'];
-}
-
-/**
- * THE WALL, AND WHY THIS HINT IS HERE (DD-024 clause 2). The first run sits in FRONT of the login,
- * so a person who finishes it lands here holding a credential nobody ever showed them —
- * `seedIfEmpty` announces it once on stdout, which `mk serve` redirects into a detached log file.
- *
- * WHAT IS ACTUALLY DISCLOSED, and the reason this is not a hole: the literal in `server/src/config.js`
- * of a public MIT repo (DD-004), stated back only to a caller the server has already established is
- * on a loopback SOCKET with a loopback Host header — the same predicate the first-run surface and
- * the first-run caller gate uses, never the Host header alone. The bind is every interface unless
- * `MK_HOST` narrows it, so a header-only gate would read this out to any machine on the wifi:
- * SB-162 with a password in it.
- * It retires itself the moment the password changes, because the server recomputes the answer from
- * the stored hash on every probe.
- */
 /*
  * The welcome screens' glass card over the turtle picture. OnboardingCard draws the same chrome
  * a little darker and wider.
@@ -40,7 +14,7 @@ interface LoginProps {
  * no Bob class, so it keeps its value.
  * The card's width, min(360px, 92vw), and the turtle picture are this screen's own layout and art.
  */
-export function Login({ onLogin, defaultLogin }: LoginProps) {
+export function Login() {
   const [email, setEmail] = React.useState('');
   const [password, setPassword] = React.useState('');
   const [busy, setBusy] = React.useState(false);
@@ -49,13 +23,15 @@ export function Login({ onLogin, defaultLogin }: LoginProps) {
     if (!email || !password || busy) return;
     setBusy(true);
     setErr(null);
-    api
-      .login(email, password)
-      .then(onLogin)
-      .catch((e: Error) => {
-        setErr(e.message);
-        setBusy(false);
-      });
+    // On success the session appears, and this screen goes away with it.
+    login(email, password).catch((e: Error) => {
+      setErr(
+        e instanceof ServerError
+          ? TT.t(e.status === 401 ? 'Wrong email or password' : e.message)
+          : TT.t('Cannot reach the server. Try again.'),
+      );
+      setBusy(false);
+    });
   };
   return (
     <div className="relative isolate flex min-h-screen items-center justify-center bg-app bg-[url(/turtle-bg.jpg)] bg-cover bg-center bg-no-repeat font-sans before:absolute before:inset-0 before:-z-10 before:bg-radial-[130%_100%_at_50%_38%] before:from-gray-1/28 before:via-gray-1/72 before:via-62% before:to-gray-1/94 before:to-100%">
@@ -78,17 +54,6 @@ export function Login({ onLogin, defaultLogin }: LoginProps) {
         <Button variant="primary" onClick={submit} disabled={!email || !password || busy} className="mt-1.5 w-full">
           {busy ? TT.t('Signing in…') : TT.t('Sign in')}
         </Button>
-        {/* DD-024 clause 2: the starting-password note. Quiet, because it is a fact about this
-            install, not an instruction. The credential is mono, because it is a string to be typed
-            exactly. */}
-        {defaultLogin && (
-          <div className="mt-3.5 border-t border-strong pt-3 text-note text-muted" data-tt="login-default-credentials">
-            {TT.t('This install still has its starting password. Sign in as')}{' '}
-            <code className="font-mono text-secondary">{defaultLogin.email}</code> /{' '}
-            <code className="font-mono text-secondary">{defaultLogin.password}</code>{' '}
-            {TT.t('and change it under Settings → Password. This note disappears when you do.')}
-          </div>
-        )}
       </div>
     </div>
   );

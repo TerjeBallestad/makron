@@ -67,8 +67,7 @@ const KEPT = [
 /** `title` properties that never reach an element's attribute: file and line. */
 const NOT_THE_ATTRIBUTE = [
   // TopBar's heading prop: its type and its parameter.
-  'client/src/components/TopBar.tsx: title: string;',
-  'client/src/components/TopBar.tsx: export function TopBar({ title, running, runningCode, todayMin, ui }: TopBarProps) {',
+  'client/src/components/TopBar.tsx: export function TopBar({ title }: { title: string }) {',
   // Bob's toast takes a title as its heading.
   'client/src/toast.ts: toastManager.add({ title: msg });',
 ];
