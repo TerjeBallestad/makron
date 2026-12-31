@@ -5,7 +5,8 @@
   "type": "module",
   "workspaces": [
     "client",
-    "server"
+    "server",
+    "tools/api-types"
   ],
   "bin": {
     "mk": "bin/mk.mjs"
@@ -16,6 +17,7 @@
     "start": "npm run start -w server",
     "test": "vitest run --dir tests",
     "test:browser": "npm run build && vitest run --dir tests-browser",
+    "api-types": "npm run generate -w tools/api-types",
     "typecheck": "tsc -p client && tsc -p .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

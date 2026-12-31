@@ -33,6 +33,7 @@ public class MakronFactory : WebApplicationFactory<Program>, IAsyncLifetime
         // Tests log in as the same few people all the time. LoginLimitTests sets its own limits.
         builder.UseSetting("LoginLimits:PerAccount", "100000");
         builder.UseSetting("LoginLimits:PerAddress", "100000");
+        builder.ConfigureServices(s => s.AddTransient<IStartupFilter, AnswerCheck>());
     }
 
     // The environment for the server started as its own process, on the same database.

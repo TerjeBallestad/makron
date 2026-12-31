@@ -18,11 +18,15 @@ public static class TimerRoutes
     public static void MapTimer(this WebApplication app)
     {
         var timer = app.MapGroup("/api/timer").RequireAuthorization();
-        timer.MapGet("", Get);
-        timer.MapPost("", Start).RequireAuthorization(p => p.RequireClaim("company"));
-        timer.MapPatch("", Edit).RequireAuthorization(p => p.RequireClaim("company"));
-        timer.MapPost("/stop", Stop);
-        timer.MapDelete("", Discard);
+        timer.MapGet("", Get).Produces<CurrentTimer>();
+        timer.MapPost("", Start)
+            .RequireAuthorization(p => p.RequireClaim("company"))
+            .Produces<TimerDto>(StatusCodes.Status201Created);
+        timer.MapPatch("", Edit)
+            .RequireAuthorization(p => p.RequireClaim("company"))
+            .Produces<TimerDto>();
+        timer.MapPost("/stop", Stop).Produces<StoppedTimer>();
+        timer.MapDelete("", Discard).Produces(StatusCodes.Status204NoContent);
     }
 
     private static async Task<IResult> Get(MakronDb db, CurrentUser me) =>

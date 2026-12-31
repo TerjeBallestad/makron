@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.DataProtection.KeyManagement;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
+using Makron.Api;
 using Makron.Api.Auth;
 using Makron.Api.Assignments;
 using Makron.Api.Clients;
@@ -109,10 +110,14 @@ builder.Services.AddAuthorization(o =>
     )
 );
 builder.Services.ConfigureHttpJsonOptions(o =>
+{
     o.SerializerOptions.Converters.Add(
         new JsonStringEnumConverter(JsonNamingPolicy.CamelCase, allowIntegerValues: false)
-    )
-);
+    );
+    // A number is a number. The default also takes "30", and then the contract says so.
+    o.SerializerOptions.NumberHandling = JsonNumberHandling.Strict;
+});
+builder.Services.AddContract();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddSingleton<PasswordHasher<User>>();
 builder.Services.AddScoped<CurrentUser>();
@@ -152,6 +157,11 @@ foreach (var key in app.Services.GetRequiredService<IKeyManager>().GetAllKeys())
     }
 }
 
+if (app.Environment.IsDevelopment())
+{
+    app.MapOpenApi();
+}
+
 app.MapGet(
     "/api/health",
     async (NpgsqlDataSource db) =>
@@ -160,14 +170,15 @@ app.MapGet(
         {
             await using var cmd = db.CreateCommand("SELECT 1");
             await cmd.ExecuteScalarAsync();
-            return Results.Ok(new { ok = true });
+            return Results.Ok(new Health(true));
         }
         catch (NpgsqlException ex) when (ex.IsTransient)
         {
-            return Results.Json(new { ok = false }, statusCode: 503);
+            return Results.Json(new Health(false), statusCode: 503);
         }
     }
-);
+)
+    .Produces<Health>();
 
 // Nobody's password. A login for an unknown email is checked against it.
 var nobody = new User
@@ -228,7 +239,20 @@ app.MapPost(
         }
         return SignIn(claims);
     }
-);
+)
+    .Produces(StatusCodes.Status200OK);
+
+// Ends the session in this browser only. A new password ends them all. It asks for no login, so
+// that somebody whose session has already ended still gets a clean cookie.
+app.MapPost(
+    "/api/logout",
+    async (HttpContext http) =>
+    {
+        await http.SignOutAsync();
+        return Results.NoContent();
+    }
+)
+    .Produces(StatusCodes.Status204NoContent);
 
 app.MapGet(
         "/api/me",
@@ -240,11 +264,27 @@ app.MapGet(
                 return Results.Unauthorized();
             }
 
+            // The same companies a login accepts: the ones the person is active in.
+            var companies = await db
+                .Memberships.Where(m => m.UserId == meUser.Id && m.DeactivatedAt == null)
+                .Join(db.Companies, m => m.CompanyId, c => c.Id, (m, c) => c)
+                .OrderBy(c => c.Name)
+                .Select(c => new CompanyDto(c.Id, c.Name))
+                .ToListAsync();
+
             return Results.Ok(
-                new MeDto(meUser.Id, meUser.Email, meUser.Name, me.CompanyId, me.Role)
+                new MeDto(
+                    meUser.Id,
+                    meUser.Email,
+                    meUser.Name,
+                    me.CompanyId,
+                    me.Role,
+                    companies
+                )
             );
         }
     )
+    .Produces<MeDto>()
     .RequireAuthorization();
 
 app.MapPost(
@@ -271,6 +311,7 @@ app.MapPost(
             return SignIn(claims);
         }
     )
+    .Produces(StatusCodes.Status200OK)
     .RequireAuthorization();
 
 app.MapPost(
@@ -319,6 +360,7 @@ app.MapPost(
             return SignIn(claims);
         }
     )
+    .Produces(StatusCodes.Status200OK)
     .RequireAuthorization();
 
 app.MapClients();
@@ -340,3 +382,5 @@ static IResult SignIn(List<Claim> claims) =>
             new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme)
         )
     );
+
+public record Health(bool Ok);

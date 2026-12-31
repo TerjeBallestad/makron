@@ -11,3 +11,7 @@ design-import/
 
 # agent worktrees
 .claude/
+
+# generated: the .NET server's contract and the client types made from it
+server-dotnet/openapi.json
+client/src/api-types.ts

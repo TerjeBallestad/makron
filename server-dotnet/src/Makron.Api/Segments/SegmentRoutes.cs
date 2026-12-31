@@ -13,15 +13,17 @@ public static class SegmentRoutes
     {
         var own = app.MapGroup("/api/segments")
             .RequireAuthorization(p => p.RequireClaim("company"));
-        own.MapGet("", List);
-        own.MapPost("/{start}/submit", Submit);
-        own.MapPost("/{start}/withdraw", Withdraw);
-        own.MapGet("/waiting", Waiting).RequireAuthorization(Policies.Admin);
+        own.MapGet("", List).Produces<List<SegmentDto>>();
+        own.MapPost("/{start}/submit", Submit).Produces(StatusCodes.Status204NoContent);
+        own.MapPost("/{start}/withdraw", Withdraw).Produces(StatusCodes.Status204NoContent);
+        own.MapGet("/waiting", Waiting)
+            .RequireAuthorization(Policies.Admin)
+            .Produces<List<WaitingSegment>>();
 
         var admin = app.MapGroup("/api/members/{memberId:guid}/segments/{start}")
             .RequireAuthorization(Policies.Admin);
-        admin.MapPost("/approve", Approve);
-        admin.MapPost("/release", Release);
+        admin.MapPost("/approve", Approve).Produces(StatusCodes.Status204NoContent);
+        admin.MapPost("/release", Release).Produces(StatusCodes.Status204NoContent);
     }
 
     // Every segment that touches the range, also those without hours.

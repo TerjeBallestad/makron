@@ -16,10 +16,10 @@ public static class EntryRoutes
     {
         var entries = app.MapGroup("/api/entries")
             .RequireAuthorization(p => p.RequireClaim("company"));
-        entries.MapGet("", List);
-        entries.MapPost("", Create);
-        entries.MapPatch("/{id:guid}", Edit);
-        entries.MapDelete("/{id:guid}", Delete);
+        entries.MapGet("", List).Produces<List<EntryDto>>();
+        entries.MapPost("", Create).Produces<EntryDto>(StatusCodes.Status201Created);
+        entries.MapPatch("/{id:guid}", Edit).Produces<EntryDto>();
+        entries.MapDelete("/{id:guid}", Delete).Produces(StatusCodes.Status204NoContent);
     }
 
     // The caller's own entries, or with memberId another person's, for an admin.

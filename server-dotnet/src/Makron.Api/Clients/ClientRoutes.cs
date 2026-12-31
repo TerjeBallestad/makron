@@ -8,9 +8,15 @@ public static class ClientRoutes
 {
     public static void MapClients(this WebApplication app)
     {
-        app.MapGet("/api/clients", List).RequireAuthorization(p => p.RequireClaim("company"));
-        app.MapPost("/api/clients", Create).RequireAuthorization(Policies.Admin);
-        app.MapPatch("/api/clients/{id:guid}", Edit).RequireAuthorization(Policies.Admin);
+        app.MapGet("/api/clients", List)
+            .RequireAuthorization(p => p.RequireClaim("company"))
+            .Produces<List<ClientDto>>();
+        app.MapPost("/api/clients", Create)
+            .RequireAuthorization(Policies.Admin)
+            .Produces<ClientDto>(StatusCodes.Status201Created);
+        app.MapPatch("/api/clients/{id:guid}", Edit)
+            .RequireAuthorization(Policies.Admin)
+            .Produces<ClientDto>();
     }
 
     // An admin also gets the archived clients, to bring one back.

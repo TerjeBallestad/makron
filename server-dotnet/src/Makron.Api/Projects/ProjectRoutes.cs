@@ -10,12 +10,14 @@ public static class ProjectRoutes
 {
     public static void MapProjects(this WebApplication app)
     {
-        app.MapGet("/api/projects", List).RequireAuthorization(p => p.RequireClaim("company"));
+        app.MapGet("/api/projects", List)
+            .RequireAuthorization(p => p.RequireClaim("company"))
+            .Produces<List<ProjectDto>>();
 
         var admin = app.MapGroup("/api/projects").RequireAuthorization(Policies.Admin);
-        admin.MapPost("", Create);
-        admin.MapPatch("/{id:guid}", Edit);
-        admin.MapPost("/{id:guid}/client", SetClientOf);
+        admin.MapPost("", Create).Produces<ProjectDto>(StatusCodes.Status201Created);
+        admin.MapPatch("/{id:guid}", Edit).Produces<ProjectDto>();
+        admin.MapPost("/{id:guid}/client", SetClientOf).Produces<ProjectDto>();
     }
 
     // An employee gets the active projects they are assigned to (DD-032). An admin gets every
