@@ -1,6 +1,7 @@
 import React from 'react';
-import TT from '../i18n';
+import MK from '../i18n';
 import { Button, FormRow, Input } from '@terjeballestad/bob';
+import { messageOf } from '../save';
 import { login, ServerError } from '../server';
 
 /*
@@ -25,11 +26,7 @@ export function Login() {
     setErr(null);
     // On success the session appears, and this screen goes away with it.
     login(email, password).catch((e: Error) => {
-      setErr(
-        e instanceof ServerError
-          ? TT.t(e.status === 401 ? 'Wrong email or password' : e.message)
-          : TT.t('Cannot reach the server. Try again.'),
-      );
+      setErr(e instanceof ServerError && e.status === 401 ? MK.t('Wrong email or password') : messageOf(e));
       setBusy(false);
     });
   };
@@ -44,15 +41,15 @@ export function Login() {
         <div className="mb-6 flex items-center justify-center">
           <span className="text-display text-primary [text-shadow:0_1px_10px_var(--black-a55)]">Makron</span>
         </div>
-        <FormRow label={TT.t('Email')}>
+        <FormRow label={MK.t('Email')}>
           <Input autoFocus={true} value={email} onChange={(e) => setEmail(e.target.value)} spellCheck={false} />
         </FormRow>
-        <FormRow label={TT.t('Password')}>
+        <FormRow label={MK.t('Password')}>
           <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
         </FormRow>
         {err && <div className="mt-0.5 mb-2 text-caption text-danger">{err}</div>}
         <Button variant="primary" onClick={submit} disabled={!email || !password || busy} className="mt-1.5 w-full">
-          {busy ? TT.t('Signing in…') : TT.t('Sign in')}
+          {busy ? MK.t('Signing in…') : MK.t('Sign in')}
         </Button>
       </div>
     </div>

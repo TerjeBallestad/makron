@@ -6,6 +6,11 @@ import type { components, paths } from './api-types';
 type Schemas = components['schemas'];
 export type Me = Schemas['MeDto'];
 export type Project = Schemas['ProjectDto'];
+export type Client = Schemas['ClientDto'];
+export type Member = Schemas['MemberDto'];
+export type Assignment = Schemas['AssignmentDto'];
+export type Template = Schemas['TemplateDto'];
+export type Role = Schemas['Role'];
 
 const http = createClient<paths>();
 
@@ -33,6 +38,10 @@ async function answer<T>(call: Promise<{ data?: T; error?: unknown; response: Re
 
 const hasStatus = (err: unknown, status: number) => err instanceof ServerError && err.status === status;
 
+/** The server looked at the request and said no. Anything else is trouble on the way: no connection,
+ *  or a 5xx, which is also what a proxy answers while the server behind it is down. */
+export const isRefusal = (err: unknown) => err instanceof ServerError && err.status < 500;
+
 // The session can end at any time: it expired, or an admin deactivated the person. Any call can be
 // the first to notice.
 const onError = (err: unknown) => {
@@ -46,7 +55,7 @@ export const queries = new QueryClient({
     queries: {
       staleTime: 30_000,
       // A refusal stays a refusal. A server that is down or restarting comes back.
-      retry: (_, err) => !(err instanceof ServerError) || err.status >= 500,
+      retry: (_, err) => !isRefusal(err),
       retryDelay: 3000,
     },
   },
@@ -78,6 +87,29 @@ export const projectsQuery = queryOptions({
   queryFn: () => answer(http.GET('/api/projects')),
 });
 
+export const clientsQuery = queryOptions({
+  queryKey: ['clients'],
+  queryFn: () => answer(http.GET('/api/clients')),
+});
+
+/** Everybody in the company, for admins. A member's id is not the user's id in Me. */
+export const membersQuery = queryOptions({
+  queryKey: ['members'],
+  queryFn: () => answer(http.GET('/api/members')),
+});
+
+/** Who is on which project and at which rates, for admins. */
+export const assignmentsQuery = queryOptions({
+  queryKey: ['assignments'],
+  queryFn: () => answer(http.GET('/api/assignments')),
+});
+
+/** The person's own task templates. */
+export const templatesQuery = queryOptions({
+  queryKey: ['templates'],
+  queryFn: () => answer(http.GET('/api/templates')),
+});
+
 export async function login(email: string, password: string) {
   await answer(http.POST('/api/login', { body: { email, password } }));
   await queries.fetchQuery(meQuery);
@@ -92,3 +124,46 @@ export async function chooseCompany(companyId: string) {
   await answer(http.POST('/api/session/company', { body: { companyId } }));
   await queries.fetchQuery(meQuery);
 }
+
+const byId = (id: string) => ({ params: { path: { id } } });
+
+export const createClientNamed = (name: string) => answer(http.POST('/api/clients', { body: { name } }));
+export const editClient = (id: string, body: Schemas['EditClient']) =>
+  answer(http.PATCH('/api/clients/{id}', { ...byId(id), body }));
+
+export const createProject = (body: Schemas['NewProject']) => answer(http.POST('/api/projects', { body }));
+export const editProject = (id: string, body: Schemas['EditProject']) =>
+  answer(http.PATCH('/api/projects/{id}', { ...byId(id), body }));
+/** Null is internal work. */
+export const setProjectClient = (id: string, clientId: string | null) =>
+  answer(http.POST('/api/projects/{id}/client', { ...byId(id), body: { clientId } }));
+
+export const assign = (memberId: string, projectId: string) =>
+  answer(http.POST('/api/assignments', { body: { memberId, projectId } }));
+export const endAssignment = (id: string) => answer(http.POST('/api/assignments/{id}/end', byId(id)));
+export const setRate = (id: string, validFrom: string, rate: number) =>
+  answer(http.PUT('/api/assignments/{id}/rates/{validFrom}', { params: { path: { id, validFrom } }, body: { rate } }));
+export const deleteRate = (id: string, validFrom: string) =>
+  answer(http.DELETE('/api/assignments/{id}/rates/{validFrom}', { params: { path: { id, validFrom } } }));
+
+export const addMember = (body: Schemas['NewMember']) => answer(http.POST('/api/members', { body }));
+export const setRole = (id: string, role: Role) =>
+  answer(http.POST('/api/members/{id}/role', { ...byId(id), body: { role } }));
+export const deactivate = (id: string) => answer(http.POST('/api/members/{id}/deactivate', byId(id)));
+export const activate = (id: string) => answer(http.POST('/api/members/{id}/activate', byId(id)));
+export const setMemberPassword = (id: string, password: string) =>
+  answer(http.POST('/api/members/{id}/password', { ...byId(id), body: { password } }));
+
+export async function changePassword(currentPassword: string, newPassword: string) {
+  try {
+    await answer(http.POST('/api/me/password', { body: { currentPassword, newPassword } }));
+  } catch (err) {
+    if (hasStatus(err, 403)) throw new ServerError(403, 'The current password is wrong');
+    throw err;
+  }
+}
+
+export const createTemplate = (body: Schemas['SaveTemplate']) => answer(http.POST('/api/templates', { body }));
+export const saveTemplate = (id: string, body: Schemas['SaveTemplate']) =>
+  answer(http.PUT('/api/templates/{id}', { ...byId(id), body }));
+export const deleteTemplate = (id: string) => answer(http.DELETE('/api/templates/{id}', byId(id)));

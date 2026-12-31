@@ -1,7 +1,8 @@
 import React from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { Button } from '@terjeballestad/bob';
-import TT from '../i18n';
+import MK from '../i18n';
+import { messageOf } from '../save';
 import { chooseCompany, logout } from '../server';
 import type { Me } from '../server';
 import { OnboardingCard } from './OnboardingCard';
@@ -12,7 +13,7 @@ export function ChooseCompany({ me }: { me: Me }) {
   const leave = useMutation({ mutationFn: logout });
   const err = choose.error ?? leave.error;
   return (
-    <OnboardingCard question={TT.t('Which company are you working in?')} tag="choose-company">
+    <OnboardingCard question={MK.t('Which company are you working in?')} tag="choose-company">
       <div className="flex flex-col gap-2">
         {me.companies.map((company) => (
           <Button
@@ -25,9 +26,9 @@ export function ChooseCompany({ me }: { me: Me }) {
             {company.name}
           </Button>
         ))}
-        {err && <div className="text-caption text-danger">{TT.t(err.message)}</div>}
+        {err && <div className="text-caption text-danger">{messageOf(err)}</div>}
         <Button variant="ghost" size="sm" className="mt-2 self-center" onClick={() => leave.mutate()}>
-          {TT.t('Sign out')}
+          {MK.t('Sign out')}
         </Button>
       </div>
     </OnboardingCard>

@@ -1,5 +1,5 @@
 import React from 'react';
-import TT from '../i18n';
+import MK from '../i18n';
 import { NavRow, SectionLabel, Chip, Button, Icon } from '@terjeballestad/bob';
 import { Box, CalendarDays, ChartColumn, ClipboardCheck, LogOut, ReceiptText, Settings, Sun } from 'lucide-react';
 import { clsx } from 'clsx';
@@ -7,6 +7,7 @@ import { projectClass } from '../projectColor';
 import { useIsMutating, useMutation, useQuery } from '@tanstack/react-query';
 import { chooseCompany, logout, projectsQuery } from '../server';
 import type { Me } from '../server';
+import { messageOf } from '../save';
 import { toast } from '../toast';
 import type { Route, SetRoute } from '../types';
 import { OptionSelect } from './OptionSelect';
@@ -24,7 +25,7 @@ export function Sidebar({ me, route, setRoute }: SidebarProps) {
   const active = (projects.data ?? []).filter((project) => !project.archived);
   const saving = useIsMutating() > 0;
   const offline = projects.isPaused || (projects.isFetching && projects.failureCount > 0);
-  const onError = (err: Error) => toast(TT.t(err.message));
+  const onError = (err: Error) => toast(messageOf(err));
   const choose = useMutation({ mutationFn: chooseCompany, onError });
   const leave = useMutation({ mutationFn: logout, onError });
   return (
@@ -36,26 +37,26 @@ export function Sidebar({ me, route, setRoute }: SidebarProps) {
       </div>
       <nav className="flex flex-col gap-px">
         <NavRow
-          label={TT.t('Today')}
+          label={MK.t('Today')}
           active={route.view === 'today'}
           onClick={() => setRoute({ view: 'today' })}
           icon={Sun}
         />
         <NavRow
-          label={TT.t('This week')}
+          label={MK.t('This week')}
           active={route.view === 'week'}
           onClick={() => setRoute({ view: 'week' })}
           icon={CalendarDays}
         />
         <NavRow
-          label={TT.t('Reports')}
+          label={MK.t('Reports')}
           active={route.view === 'reports'}
           onClick={() => setRoute({ view: 'reports' })}
           icon={ChartColumn}
         />
         {admin && (
           <NavRow
-            label={TT.t('Invoice')}
+            label={MK.t('Invoice')}
             active={route.view === 'invoice'}
             onClick={() => setRoute({ view: 'invoice' })}
             icon={ReceiptText}
@@ -63,17 +64,17 @@ export function Sidebar({ me, route, setRoute }: SidebarProps) {
         )}
         {admin && (
           <NavRow
-            label={TT.t('Review')}
+            label={MK.t('Review')}
             active={route.view === 'review'}
             onClick={() => setRoute({ view: 'review' })}
             icon={ClipboardCheck}
           />
         )}
       </nav>
-      <SectionLabel className="mx-2.5 mt-4.5 mb-2">{TT.t('Projects')}</SectionLabel>
+      <SectionLabel className="mx-2.5 mt-4.5 mb-2">{MK.t('Projects')}</SectionLabel>
       <nav className="flex min-h-0 flex-col gap-px overflow-y-auto" data-tt="projects">
         {projects.data && active.length === 0 && (
-          <span className="px-2.5 text-caption text-muted">{TT.t('No projects yet')}</span>
+          <span className="px-2.5 text-caption text-muted">{MK.t('No projects yet')}</span>
         )}
         {active.map((project) => (
           <NavRow
@@ -89,7 +90,7 @@ export function Sidebar({ me, route, setRoute }: SidebarProps) {
       </nav>
       <div className="mt-auto flex flex-col gap-px">
         <NavRow
-          label={TT.t('Settings')}
+          label={MK.t('Settings')}
           active={route.view === 'settings'}
           onClick={() => setRoute({ view: 'settings' })}
           icon={Settings}
@@ -98,12 +99,12 @@ export function Sidebar({ me, route, setRoute }: SidebarProps) {
         <div className="flex items-center gap-1.75 px-2.5 pt-2 pb-0.5" data-tt="sync-status">
           <span className={clsx('size-1.5 rounded-full', offline ? 'bg-orange-9' : 'bg-green')}></span>
           <span className="font-mono text-tiny text-muted">
-            {TT.t(offline ? 'offline — retrying' : saving ? 'saving…' : 'synced')}
+            {MK.t(offline ? 'offline — retrying' : saving ? 'saving…' : 'synced')}
           </span>
         </div>
         {me.companies.length > 1 ? (
           <OptionSelect
-            label={TT.t('Company')}
+            label={MK.t('Company')}
             value={me.companyId ?? ''}
             options={me.companies.map((company) => ({ value: company.id, label: company.name }))}
             onChange={(id) => choose.mutate(id)}
@@ -114,10 +115,10 @@ export function Sidebar({ me, route, setRoute }: SidebarProps) {
         <div className="flex items-center gap-1.75 px-2.5 pt-1">
           <span className="flex-1 truncate text-caption text-muted">{me.name}</span>
           <Chip mono={true} tone={admin ? 'green' : 'neutral'} className="shrink-0">
-            {TT.t(me.role ?? 'employee')}
+            {MK.t(me.role ?? 'employee')}
           </Chip>
           <Button variant="ghost" size="xs" icon={LogOut} onClick={() => leave.mutate()} className="shrink-0">
-            {TT.t('Sign out')}
+            {MK.t('Sign out')}
           </Button>
         </div>
       </div>
