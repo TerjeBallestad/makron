@@ -17,7 +17,7 @@ namespace Makron.Api.Data.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.12")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -141,10 +141,81 @@ namespace Makron.Api.Data.Migrations
                         .HasColumnType("text")
                         .HasColumnName("name");
 
+                    b.Property<string>("TimeZone")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("time_zone");
+
                     b.HasKey("Id")
                         .HasName("pk_companies");
 
                     b.ToTable("companies", (string)null);
+                });
+
+            modelBuilder.Entity("Makron.Api.Data.Entry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AssignmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("assignment_id");
+
+                    b.Property<bool?>("Billable")
+                        .HasColumnType("boolean")
+                        .HasColumnName("billable");
+
+                    b.Property<bool>("EditedByAdmin")
+                        .HasColumnType("boolean")
+                        .HasColumnName("edited_by_admin");
+
+                    b.Property<TimeOnly?>("EndTime")
+                        .HasColumnType("time without time zone")
+                        .HasColumnName("end_time");
+
+                    b.Property<DateOnly>("EntryDate")
+                        .HasColumnType("date")
+                        .HasColumnName("entry_date");
+
+                    b.Property<string>("Label")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("label");
+
+                    b.Property<Guid>("MembershipId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("membership_id");
+
+                    b.Property<int>("Minutes")
+                        .HasColumnType("integer")
+                        .HasColumnName("minutes");
+
+                    b.Property<string>("Note")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("note");
+
+                    b.Property<TimeOnly?>("StartTime")
+                        .HasColumnType("time without time zone")
+                        .HasColumnName("start_time");
+
+                    b.HasKey("Id")
+                        .HasName("pk_entries");
+
+                    b.HasIndex("AssignmentId", "MembershipId")
+                        .HasDatabaseName("ix_entries_assignment_id_membership_id");
+
+                    b.HasIndex("MembershipId", "EntryDate")
+                        .HasDatabaseName("ix_entries_membership_id_entry_date");
+
+                    b.ToTable("entries", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_entries_minutes", "minutes BETWEEN 1 AND 1440");
+
+                            t.HasCheckConstraint("ck_entries_start_and_end", "(start_time IS NULL) = (end_time IS NULL)");
+                        });
                 });
 
             modelBuilder.Entity("Makron.Api.Data.Membership", b =>
@@ -234,6 +305,71 @@ namespace Makron.Api.Data.Migrations
                         .HasFilter("NOT archived");
 
                     b.ToTable("projects", (string)null);
+                });
+
+            modelBuilder.Entity("Makron.Api.Data.RunningTimer", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<Guid>("AssignmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("assignment_id");
+
+                    b.Property<string>("Label")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("label");
+
+                    b.Property<string>("Note")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("note");
+
+                    b.Property<DateTimeOffset>("StartedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("started_at");
+
+                    b.HasKey("UserId")
+                        .HasName("pk_running_timers");
+
+                    b.HasIndex("AssignmentId")
+                        .HasDatabaseName("ix_running_timers_assignment_id");
+
+                    b.ToTable("running_timers", (string)null);
+                });
+
+            modelBuilder.Entity("Makron.Api.Data.TaskTemplate", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid?>("AssignmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("assignment_id");
+
+                    b.Property<string>("Label")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("label");
+
+                    b.Property<Guid>("MembershipId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("membership_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_task_templates");
+
+                    b.HasIndex("MembershipId")
+                        .HasDatabaseName("ix_task_templates_membership_id");
+
+                    b.HasIndex("AssignmentId", "MembershipId")
+                        .HasDatabaseName("ix_task_templates_assignment_id_membership_id");
+
+                    b.ToTable("task_templates", (string)null);
                 });
 
             modelBuilder.Entity("Makron.Api.Data.User", b =>
@@ -334,6 +470,17 @@ namespace Makron.Api.Data.Migrations
                         .HasConstraintName("fk_clients_companies_company_id");
                 });
 
+            modelBuilder.Entity("Makron.Api.Data.Entry", b =>
+                {
+                    b.HasOne("Makron.Api.Data.Assignment", null)
+                        .WithMany()
+                        .HasForeignKey("AssignmentId", "MembershipId")
+                        .HasPrincipalKey("Id", "MembershipId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_entries_assignments_assignment_id_membership_id");
+                });
+
             modelBuilder.Entity("Makron.Api.Data.Membership", b =>
                 {
                     b.HasOne("Makron.Api.Data.Company", null)
@@ -366,6 +513,40 @@ namespace Makron.Api.Data.Migrations
                         .HasPrincipalKey("Id", "CompanyId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_projects_clients_client_id_company_id");
+                });
+
+            modelBuilder.Entity("Makron.Api.Data.RunningTimer", b =>
+                {
+                    b.HasOne("Makron.Api.Data.Assignment", null)
+                        .WithMany()
+                        .HasForeignKey("AssignmentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_running_timers_assignments_assignment_id");
+
+                    b.HasOne("Makron.Api.Data.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_running_timers_users_user_id");
+                });
+
+            modelBuilder.Entity("Makron.Api.Data.TaskTemplate", b =>
+                {
+                    b.HasOne("Makron.Api.Data.Membership", null)
+                        .WithMany()
+                        .HasForeignKey("MembershipId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_task_templates_memberships_membership_id");
+
+                    b.HasOne("Makron.Api.Data.Assignment", null)
+                        .WithMany()
+                        .HasForeignKey("AssignmentId", "MembershipId")
+                        .HasPrincipalKey("Id", "MembershipId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_task_templates_assignments_assignment_id_membership_id");
                 });
 #pragma warning restore 612, 618
         }

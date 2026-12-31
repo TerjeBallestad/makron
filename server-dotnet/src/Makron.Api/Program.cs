@@ -14,8 +14,11 @@ using Makron.Api.Auth;
 using Makron.Api.Assignments;
 using Makron.Api.Clients;
 using Makron.Api.Data;
+using Makron.Api.Entries;
 using Makron.Api.Members;
 using Makron.Api.Projects;
+using Makron.Api.Templates;
+using Makron.Api.Timer;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -274,6 +277,9 @@ app.MapPost(
 app.MapClients();
 app.MapProjects();
 app.MapAssignments();
+app.MapEntries();
+app.MapTemplates();
+app.MapTimer();
 app.MapMembers();
 
 app.Run();

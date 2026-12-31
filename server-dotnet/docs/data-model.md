@@ -78,6 +78,7 @@ erDiagram
     uuid user_id PK "one per person, across companies, DD-055"
     uuid assignment_id FK
     text label
+    text note
     timestamptz started_at
   }
   entries {
@@ -90,7 +91,7 @@ erDiagram
     time end_time "optional"
     text label "copied from a template"
     text note
-    bool billable "admin only, DD-034"
+    bool billable "admin only exception, null follows the rate, DD-034"
     bool edited_by_admin
     numeric frozen_rate "set by the approval, DD-029"
     numeric frozen_amount "set by the approval, DD-029"
