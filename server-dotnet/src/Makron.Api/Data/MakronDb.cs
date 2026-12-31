@@ -8,6 +8,9 @@ public class Company
 {
     public Guid Id { get; set; }
     public required string Name { get; set; }
+
+    // An IANA name. Only "today" and the timer use it, never an entry's date (DD-036).
+    public string TimeZone { get; set; } = "Europe/Oslo";
 }
 
 public class User
@@ -72,6 +75,45 @@ public class AssignmentRate
     public decimal Rate { get; set; }
 }
 
+// Hours on one local date (DD-036). Minutes is the fact. Start and end are only there when the
+// person logged that way, and an end before the start is the next morning.
+public class Entry
+{
+    public Guid Id { get; set; }
+    public Guid AssignmentId { get; set; }
+    public Guid MembershipId { get; set; }
+    public DateOnly EntryDate { get; set; }
+    public int Minutes { get; set; }
+    public TimeOnly? StartTime { get; set; }
+    public TimeOnly? EndTime { get; set; }
+    public string Label { get; set; } = "";
+    public string Note { get; set; } = "";
+
+    // Only an admin's exception is stored (DD-034). Null means the default: billable when the
+    // assignment has a rate on the date. So a rate that is entered late still counts.
+    public bool? Billable { get; set; }
+    public bool EditedByAdmin { get; set; }
+}
+
+// The one place that stores an exact instant. One for each person, across companies (DD-051).
+public class RunningTimer
+{
+    public Guid UserId { get; set; }
+    public Guid AssignmentId { get; set; }
+    public string Label { get; set; } = "";
+    public string Note { get; set; } = "";
+    public DateTimeOffset StartedAt { get; set; }
+}
+
+// A person's own shortcut for logging. An entry copies its label and never points back to it.
+public class TaskTemplate
+{
+    public Guid Id { get; set; }
+    public Guid MembershipId { get; set; }
+    public Guid? AssignmentId { get; set; }
+    public required string Label { get; set; }
+}
+
 public class MakronDb(DbContextOptions<MakronDb> options, CurrentUser me)
     : DbContext(options),
         IDataProtectionKeyContext
@@ -83,6 +125,9 @@ public class MakronDb(DbContextOptions<MakronDb> options, CurrentUser me)
     public DbSet<Project> Projects => Set<Project>();
     public DbSet<Assignment> Assignments => Set<Assignment>();
     public DbSet<AssignmentRate> AssignmentRates => Set<AssignmentRate>();
+    public DbSet<Entry> Entries => Set<Entry>();
+    public DbSet<TaskTemplate> TaskTemplates => Set<TaskTemplate>();
+    public DbSet<RunningTimer> RunningTimers => Set<RunningTimer>();
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
     private readonly Guid? _companyId = me.CompanyId;
@@ -195,5 +240,61 @@ public class MakronDb(DbContextOptions<MakronDb> options, CurrentUser me)
         // Whole øre. Postgres rounds a third decimal instead of refusing it, so the route that
         // sets a rate must refuse more than two decimals itself.
         model.Entity<AssignmentRate>().Property(r => r.Rate).HasPrecision(12, 2);
+
+        // Both columns point at the assignment, so Postgres refuses an entry whose person is not
+        // the assignment's.
+        model.Entity<Entry>().HasQueryFilter(e => Assignments.Any(a => a.Id == e.AssignmentId));
+        model
+            .Entity<Entry>()
+            .HasOne<Assignment>()
+            .WithMany()
+            .HasForeignKey(e => new { e.AssignmentId, e.MembershipId })
+            .HasPrincipalKey(a => new { a.Id, a.MembershipId })
+            .OnDelete(DeleteBehavior.Restrict);
+        model.Entity<Entry>().HasIndex(e => new { e.MembershipId, e.EntryDate });
+        model
+            .Entity<Entry>()
+            .ToTable(t =>
+            {
+                t.HasCheckConstraint("ck_entries_minutes", "minutes BETWEEN 1 AND 1440");
+                t.HasCheckConstraint(
+                    "ck_entries_start_and_end",
+                    "(start_time IS NULL) = (end_time IS NULL)"
+                );
+            });
+
+        // No query filter: a person's timer may run in another company than the chosen one.
+        model.Entity<RunningTimer>().HasKey(t => t.UserId);
+        model
+            .Entity<RunningTimer>()
+            .HasOne<User>()
+            .WithMany()
+            .HasForeignKey(t => t.UserId)
+            .OnDelete(DeleteBehavior.Restrict);
+        model
+            .Entity<RunningTimer>()
+            .HasOne<Assignment>()
+            .WithMany()
+            .HasForeignKey(t => t.AssignmentId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        model
+            .Entity<TaskTemplate>()
+            .HasQueryFilter(t =>
+                Memberships.Any(m => m.Id == t.MembershipId && m.CompanyId == _companyId)
+            );
+        model
+            .Entity<TaskTemplate>()
+            .HasOne<Membership>()
+            .WithMany()
+            .HasForeignKey(t => t.MembershipId)
+            .OnDelete(DeleteBehavior.Restrict);
+        model
+            .Entity<TaskTemplate>()
+            .HasOne<Assignment>()
+            .WithMany()
+            .HasForeignKey(t => new { t.AssignmentId, t.MembershipId })
+            .HasPrincipalKey(a => new { a.Id, a.MembershipId })
+            .OnDelete(DeleteBehavior.Restrict);
     }
 }

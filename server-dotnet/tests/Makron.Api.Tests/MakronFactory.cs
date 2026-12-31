@@ -139,6 +139,48 @@ public class MakronFactory : WebApplicationFactory<Program>, IAsyncLifetime
                 .SingleAsync()
         );
 
+    // A new project with this person on it, and a rate from 1 January 2026 when one is given.
+    // Returns the assignment's id: what hours are logged on.
+    public async Task<Guid> PutOnProject(
+        string email,
+        Company company,
+        string code,
+        decimal? rate = null
+    )
+    {
+        var member = await MembershipOf(email, company);
+        return await WithDb(async db =>
+        {
+            var project = new Project
+            {
+                CompanyId = company.Id,
+                Code = code,
+                Name = $"Project {code}",
+            };
+            db.Add(project);
+            var assignment = new Assignment
+            {
+                CompanyId = company.Id,
+                MembershipId = member,
+                ProjectId = project.Id,
+            };
+            db.Add(assignment);
+            if (rate != null)
+            {
+                db.Add(
+                    new AssignmentRate
+                    {
+                        AssignmentId = assignment.Id,
+                        ValidFrom = new DateOnly(2026, 1, 1),
+                        Rate = rate.Value,
+                    }
+                );
+            }
+            await db.SaveChangesAsync();
+            return assignment.Id;
+        });
+    }
+
     public new async Task DisposeAsync()
     {
         File.Delete(_certPath);

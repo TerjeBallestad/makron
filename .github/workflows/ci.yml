@@ -32,6 +32,17 @@ jobs:
       # run unmodified on the runner.
       - run: npm test
 
+  # The tests start a Postgres with Testcontainers. The runner has Docker.
+  dotnet:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet test
+        working-directory: server-dotnet
+
   image:
     needs: check
     if: github.ref == 'refs/heads/main'
