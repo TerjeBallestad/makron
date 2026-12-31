@@ -3,7 +3,8 @@ using System.Text.Json.Serialization;
 namespace Makron.Api.Entries;
 
 // The project's code and name come along, because the project list hides ended and archived work.
-// Billable is for admins: an employee's answer does not have the field at all (DD-034).
+// Billable, rate and amount are for admins: an employee's answer does not have the fields at all
+// (DD-034). An admin's answer leaves the rate out when there is none.
 public record EntryDto(
     Guid Id,
     Guid MemberId,
@@ -18,7 +19,9 @@ public record EntryDto(
     string Label,
     string Note,
     bool EditedByAdmin,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? Billable
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? Billable,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] decimal? Rate,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] decimal? Amount
 );
 
 // The time is minutes, or start and end. The assignment says who the hours belong to.

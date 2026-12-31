@@ -179,6 +179,16 @@ namespace Makron.Api.Data.Migrations
                         .HasColumnType("date")
                         .HasColumnName("entry_date");
 
+                    b.Property<decimal?>("FrozenAmount")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)")
+                        .HasColumnName("frozen_amount");
+
+                    b.Property<decimal?>("FrozenRate")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("frozen_rate");
+
                     b.Property<string>("Label")
                         .IsRequired()
                         .HasColumnType("text")
@@ -212,6 +222,8 @@ namespace Makron.Api.Data.Migrations
 
                     b.ToTable("entries", null, t =>
                         {
+                            t.HasCheckConstraint("ck_entries_frozen", "frozen_rate IS NULL OR frozen_amount IS NOT NULL");
+
                             t.HasCheckConstraint("ck_entries_minutes", "minutes BETWEEN 1 AND 1440");
 
                             t.HasCheckConstraint("ck_entries_start_and_end", "(start_time IS NULL) = (end_time IS NULL)");
@@ -338,6 +350,59 @@ namespace Makron.Api.Data.Migrations
                         .HasDatabaseName("ix_running_timers_assignment_id");
 
                     b.ToTable("running_timers", (string)null);
+                });
+
+            modelBuilder.Entity("Makron.Api.Data.SegmentApproval", b =>
+                {
+                    b.Property<Guid>("MembershipId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("membership_id");
+
+                    b.Property<DateOnly>("SegmentStart")
+                        .HasColumnType("date")
+                        .HasColumnName("segment_start");
+
+                    b.Property<DateTimeOffset>("ApprovedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("approved_at");
+
+                    b.Property<Guid>("ApprovedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("approved_by");
+
+                    b.HasKey("MembershipId", "SegmentStart")
+                        .HasName("pk_segment_approvals");
+
+                    b.HasIndex("ApprovedBy")
+                        .HasDatabaseName("ix_segment_approvals_approved_by");
+
+                    b.ToTable("segment_approvals", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_segment_approvals_start", "extract(isodow FROM segment_start) = 1 OR extract(day FROM segment_start) = 1");
+                        });
+                });
+
+            modelBuilder.Entity("Makron.Api.Data.SegmentSubmit", b =>
+                {
+                    b.Property<Guid>("MembershipId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("membership_id");
+
+                    b.Property<DateOnly>("SegmentStart")
+                        .HasColumnType("date")
+                        .HasColumnName("segment_start");
+
+                    b.Property<DateTimeOffset>("SubmittedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("submitted_at");
+
+                    b.HasKey("MembershipId", "SegmentStart")
+                        .HasName("pk_segment_submits");
+
+                    b.ToTable("segment_submits", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_segment_submits_start", "extract(isodow FROM segment_start) = 1 OR extract(day FROM segment_start) = 1");
+                        });
                 });
 
             modelBuilder.Entity("Makron.Api.Data.TaskTemplate", b =>
@@ -530,6 +595,33 @@ namespace Makron.Api.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_running_timers_users_user_id");
+                });
+
+            modelBuilder.Entity("Makron.Api.Data.SegmentApproval", b =>
+                {
+                    b.HasOne("Makron.Api.Data.Membership", null)
+                        .WithMany()
+                        .HasForeignKey("ApprovedBy")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_segment_approvals_memberships_approved_by");
+
+                    b.HasOne("Makron.Api.Data.Membership", null)
+                        .WithMany()
+                        .HasForeignKey("MembershipId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_segment_approvals_memberships_membership_id");
+                });
+
+            modelBuilder.Entity("Makron.Api.Data.SegmentSubmit", b =>
+                {
+                    b.HasOne("Makron.Api.Data.Membership", null)
+                        .WithMany()
+                        .HasForeignKey("MembershipId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_segment_submits_memberships_membership_id");
                 });
 
             modelBuilder.Entity("Makron.Api.Data.TaskTemplate", b =>

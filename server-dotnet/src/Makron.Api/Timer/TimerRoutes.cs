@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Makron.Api.Auth;
 using Makron.Api.Data;
+using Makron.Api.Segments;
 
 namespace Makron.Api.Timer;
 
@@ -34,7 +35,14 @@ public static class TimerRoutes
         {
             return BadStart();
         }
-        if (await AssignmentRefusal(request.AssignmentId, db, me) is { } refusal)
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        if (
+            (
+                await AssignmentRefusal(request.AssignmentId, db, me)
+                ?? await Closed(await PlaceOf(request.AssignmentId, db), startedAt, db)
+            ) is
+            { } refusal
+        )
         {
             return refusal;
         }
@@ -56,6 +64,7 @@ public static class TimerRoutes
         {
             return Answers.Conflict("A timer is already running");
         }
+        await transaction.CommitAsync();
         return Results.Created("/api/timer", await Dto(db, me));
     }
 
@@ -81,6 +90,14 @@ public static class TimerRoutes
                 return refusal;
             }
             timer.AssignmentId = target;
+        }
+        if (
+            (request.StartedAt != null || request.AssignmentId != null)
+            && await Closed(await PlaceOf(timer.AssignmentId, db), timer.StartedAt, db) is
+            { } closed
+        )
+        {
+            return closed;
         }
         timer.Label = request.Label?.Trim() ?? timer.Label;
         timer.Note = request.Note?.Trim() ?? timer.Note;
@@ -116,36 +133,31 @@ public static class TimerRoutes
             );
         }
 
-        var place = await db
-            .Assignments.IgnoreQueryFilters()
-            .Where(a => a.Id == timer.AssignmentId)
-            .Join(
-                db.Companies,
-                a => a.CompanyId,
-                c => c.Id,
-                (a, c) => new { a.MembershipId, c.TimeZone }
-            )
-            .SingleAsync();
-        var zone = TimeZoneInfo.FindSystemTimeZoneById(place.TimeZone);
+        var place = await PlaceOf(timer.AssignmentId, db);
         var start = WholeMinute(timer.StartedAt);
         var end = WholeMinute(stoppedAt);
         // Real elapsed time, so a clock change in the night does not add or remove an hour.
         var minutes = (int)(end - start).TotalMinutes;
-        var localStart = TimeZoneInfo.ConvertTime(start, zone);
+        var localStart = LocalTime.In(start, place.TimeZone);
         // The entry belongs to the day it started, also when it ends the next morning.
-        var date = DateOnly.FromDateTime(localStart.DateTime);
+        var date = DateOnly.FromDateTime(localStart);
 
         Entry? entry = null;
         if (minutes > 0)
         {
+            // The timer keeps running, so the hours are not lost.
+            if (await Closed(place, start, db) is { } closed)
+            {
+                return closed;
+            }
             entry = new Entry
             {
                 AssignmentId = timer.AssignmentId,
                 MembershipId = place.MembershipId,
                 EntryDate = date,
                 Minutes = minutes,
-                StartTime = TimeOnly.FromDateTime(localStart.DateTime),
-                EndTime = TimeOnly.FromDateTime(TimeZoneInfo.ConvertTime(end, zone).DateTime),
+                StartTime = TimeOnly.FromDateTime(localStart),
+                EndTime = TimeOnly.FromDateTime(LocalTime.In(end, place.TimeZone)),
                 Label = timer.Label,
                 Note = timer.Note,
             };
@@ -170,6 +182,31 @@ public static class TimerRoutes
                 $"SELECT * FROM running_timers WHERE user_id = {me.UserId} FOR UPDATE"
             )
             .SingleOrDefaultAsync();
+
+    // Where the timer's hours go. The query filter is off, because that may be another company than
+    // the chosen one.
+    private static Task<Place> PlaceOf(Guid assignmentId, MakronDb db) =>
+        db
+            .Assignments.IgnoreQueryFilters()
+            .Where(a => a.Id == assignmentId)
+            .Join(
+                db.Companies,
+                a => a.CompanyId,
+                c => c.Id,
+                (a, c) => new Place(a.MembershipId, c.TimeZone)
+            )
+            .SingleAsync();
+
+    // A timer's hours are always the caller's own, so a submit closes them too.
+    private static async Task<IResult?> Closed(Place place, DateTimeOffset startedAt, MakronDb db)
+    {
+        await db.LockMember(place.MembershipId);
+        return await db.Closed(
+            place.MembershipId,
+            LocalTime.DateOf(startedAt, place.TimeZone),
+            owner: true
+        );
+    }
 
     private static async Task<IResult?> AssignmentRefusal(Guid id, MakronDb db, CurrentUser me)
     {
@@ -221,6 +258,8 @@ public static class TimerRoutes
 
     private static DateTimeOffset WholeMinute(DateTimeOffset time) =>
         new(time.UtcTicks - time.UtcTicks % TimeSpan.TicksPerMinute, TimeSpan.Zero);
+
+    private record Place(Guid MembershipId, string TimeZone);
 
     private static IResult BadStart() =>
         Answers.Invalid("startedAt", "The start is within the last 24 hours");

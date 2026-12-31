@@ -93,6 +93,28 @@ public class Entry
     // assignment has a rate on the date. So a rate that is entered late still counts.
     public bool? Billable { get; set; }
     public bool EditedByAdmin { get; set; }
+
+    // Set by the approval and emptied by a release (DD-029). The amount is set on every approved
+    // entry, and it is zero when the entry is not billable. The rate is then null.
+    public decimal? FrozenRate { get; set; }
+    public decimal? FrozenAmount { get; set; }
+}
+
+// "My hours in this segment are complete." A withdraw deletes the row.
+public class SegmentSubmit
+{
+    public Guid MembershipId { get; set; }
+    public DateOnly SegmentStart { get; set; }
+    public DateTimeOffset SubmittedAt { get; set; }
+}
+
+// The lock on a segment (DD-030). A release deletes the row.
+public class SegmentApproval
+{
+    public Guid MembershipId { get; set; }
+    public DateOnly SegmentStart { get; set; }
+    public Guid ApprovedBy { get; set; }
+    public DateTimeOffset ApprovedAt { get; set; }
 }
 
 // The one place that stores an exact instant. One for each person, across companies (DD-051).
@@ -126,6 +148,8 @@ public class MakronDb(DbContextOptions<MakronDb> options, CurrentUser me)
     public DbSet<Assignment> Assignments => Set<Assignment>();
     public DbSet<AssignmentRate> AssignmentRates => Set<AssignmentRate>();
     public DbSet<Entry> Entries => Set<Entry>();
+    public DbSet<SegmentSubmit> SegmentSubmits => Set<SegmentSubmit>();
+    public DbSet<SegmentApproval> SegmentApprovals => Set<SegmentApproval>();
     public DbSet<TaskTemplate> TaskTemplates => Set<TaskTemplate>();
     public DbSet<RunningTimer> RunningTimers => Set<RunningTimer>();
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
@@ -261,7 +285,54 @@ public class MakronDb(DbContextOptions<MakronDb> options, CurrentUser me)
                     "ck_entries_start_and_end",
                     "(start_time IS NULL) = (end_time IS NULL)"
                 );
+                t.HasCheckConstraint(
+                    "ck_entries_frozen",
+                    "frozen_rate IS NULL OR frozen_amount IS NOT NULL"
+                );
             });
+        model.Entity<Entry>().Property(e => e.FrozenRate).HasPrecision(12, 2);
+        // Wider than the rate: the highest rate for a whole day still fits.
+        model.Entity<Entry>().Property(e => e.FrozenAmount).HasPrecision(14, 2);
+
+        // One row for each person and segment, so a segment is submitted or approved once.
+        const string startsSegment =
+            "extract(isodow FROM segment_start) = 1 OR extract(day FROM segment_start) = 1";
+        model.Entity<SegmentSubmit>().HasKey(s => new { s.MembershipId, s.SegmentStart });
+        model
+            .Entity<SegmentSubmit>()
+            .HasQueryFilter(s =>
+                Memberships.Any(m => m.Id == s.MembershipId && m.CompanyId == _companyId)
+            );
+        model
+            .Entity<SegmentSubmit>()
+            .HasOne<Membership>()
+            .WithMany()
+            .HasForeignKey(s => s.MembershipId)
+            .OnDelete(DeleteBehavior.Restrict);
+        model
+            .Entity<SegmentSubmit>()
+            .ToTable(t => t.HasCheckConstraint("ck_segment_submits_start", startsSegment));
+        model.Entity<SegmentApproval>().HasKey(a => new { a.MembershipId, a.SegmentStart });
+        model
+            .Entity<SegmentApproval>()
+            .HasQueryFilter(a =>
+                Memberships.Any(m => m.Id == a.MembershipId && m.CompanyId == _companyId)
+            );
+        model
+            .Entity<SegmentApproval>()
+            .HasOne<Membership>()
+            .WithMany()
+            .HasForeignKey(a => a.MembershipId)
+            .OnDelete(DeleteBehavior.Restrict);
+        model
+            .Entity<SegmentApproval>()
+            .HasOne<Membership>()
+            .WithMany()
+            .HasForeignKey(a => a.ApprovedBy)
+            .OnDelete(DeleteBehavior.Restrict);
+        model
+            .Entity<SegmentApproval>()
+            .ToTable(t => t.HasCheckConstraint("ck_segment_approvals_start", startsSegment));
 
         // No query filter: a person's timer may run in another company than the chosen one.
         model.Entity<RunningTimer>().HasKey(t => t.UserId);

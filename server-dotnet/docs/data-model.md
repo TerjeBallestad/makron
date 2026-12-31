@@ -94,7 +94,7 @@ erDiagram
     bool billable "admin only exception, null follows the rate, DD-034"
     bool edited_by_admin
     numeric frozen_rate "set by the approval, DD-029"
-    numeric frozen_amount "set by the approval, DD-029"
+    numeric frozen_amount "set by the approval, 0 when not billable, DD-029"
   }
   task_templates {
     uuid id PK
@@ -112,8 +112,8 @@ erDiagram
     date segment_start PK
     uuid approved_by FK
     timestamptz approved_at "a release deletes the row, DD-030"
-    int norm_min "frozen"
-    int bank_change_min "frozen"
+    int norm_min "frozen, comes with the time bank"
+    int bank_change_min "frozen, comes with the time bank"
   }
 ```
 
@@ -216,6 +216,9 @@ erDiagram
 - **A segment is named by its first date.** Segments never overlap, so `segment_start` is unique for each membership. It replaces today's text key `2026-W09-2026-03`.
 - **One active assignment for each person and project.** A partial unique index on `(membership_id, project_id) WHERE ended_at IS NULL`.
 - **Nothing derived is stored for a period that is not approved.** The norm, the balance and the amounts are computed. The approval freezes them (DD-029).
+- **An approved entry always has a frozen amount.** It is zero, with no frozen rate, when the entry is not billable. A null amount would fall back to the live rate, so a rate entered later would bill approved hours.
+- **Everything that changes a person's hours or segments first locks their membership row.** Otherwise an edit could land in a segment while an approval freezes it.
+- **A submit closes the segment for its owner, and an approval closes it for everybody.** An admin may correct submitted hours. Approved hours need a release first.
 - **An adjustment holds minutes or money, never both.** A check constraint enforces it.
 
 ## Questions from part 1, answered in part 2

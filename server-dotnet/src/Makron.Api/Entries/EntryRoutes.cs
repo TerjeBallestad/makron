@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Makron.Api.Auth;
 using Makron.Api.Data;
+using Makron.Api.Segments;
 
 namespace Makron.Api.Entries;
 
@@ -30,9 +31,9 @@ public static class EntryRoutes
         CurrentUser me
     )
     {
-        if (to < from || to.DayNumber - from.DayNumber >= MaxDays)
+        if (BadRange(from, to) is { } refusal)
         {
-            return Answers.Invalid("to", $"The range is 1 to {MaxDays} days");
+            return refusal;
         }
         var own = await db.OwnMembershipId(me);
         var wanted = memberId ?? own;
@@ -75,7 +76,13 @@ public static class EntryRoutes
         }
         if (!await db.TakesHours(assignment.Id))
         {
-            return Closed();
+            return Ended();
+        }
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        await db.LockMember(assignment.MembershipId);
+        if (await db.Closed(assignment.MembershipId, date, assignment.MembershipId == own) is { } closed)
+        {
+            return closed;
         }
 
         var entry = new Entry
@@ -93,6 +100,7 @@ public static class EntryRoutes
         };
         db.Add(entry);
         await db.SaveChangesAsync();
+        await transaction.CommitAsync();
         return Results.Created($"/api/entries/{entry.Id}", await One(entry.Id, db, me));
     }
 
@@ -108,10 +116,23 @@ public static class EntryRoutes
             return Results.Forbid();
         }
         var own = await db.OwnMembershipId(me);
-        var entry = await Reachable(db, me, own).SingleOrDefaultAsync(e => e.Id == id);
-        if (entry == null)
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        if (await LockedEntry(id, own, db, me) is not { } entry)
         {
             return Results.NotFound();
+        }
+        // Hours neither leave a closed segment nor move into one.
+        var date = request.Date ?? entry.EntryDate;
+        bool owner = entry.MembershipId == own;
+        if (
+            (
+                await db.Closed(entry.MembershipId, entry.EntryDate, owner)
+                ?? await db.Closed(entry.MembershipId, date, owner)
+            ) is
+            { } closed
+        )
+        {
+            return closed;
         }
 
         if (request.Minutes != null || request.Start != null || request.End != null)
@@ -135,27 +156,63 @@ public static class EntryRoutes
             }
             if (!await db.TakesHours(target))
             {
-                return Closed();
+                return Ended();
             }
             entry.AssignmentId = target;
             // The admin's exception was about the work it was on before.
             entry.Billable = null;
         }
-        entry.EntryDate = request.Date ?? entry.EntryDate;
+        entry.EntryDate = date;
         entry.Label = request.Label?.Trim() ?? entry.Label;
         entry.Note = request.Note?.Trim() ?? entry.Note;
         entry.Billable = request.Billable ?? entry.Billable;
-        entry.EditedByAdmin |= entry.MembershipId != own;
+        entry.EditedByAdmin |= !owner;
         await db.SaveChangesAsync();
+        await transaction.CommitAsync();
         return Results.Ok(await One(id, db, me));
     }
 
     private static async Task<IResult> Delete(Guid id, MakronDb db, CurrentUser me)
     {
         var own = await db.OwnMembershipId(me);
-        var deleted = await Reachable(db, me, own).Where(e => e.Id == id).ExecuteDeleteAsync();
-        return deleted == 0 ? Results.NotFound() : Results.NoContent();
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        if (await LockedEntry(id, own, db, me) is not { } entry)
+        {
+            return Results.NotFound();
+        }
+        if (
+            await db.Closed(entry.MembershipId, entry.EntryDate, entry.MembershipId == own) is
+            { } closed
+        )
+        {
+            return closed;
+        }
+        db.Remove(entry);
+        await db.SaveChangesAsync();
+        await transaction.CommitAsync();
+        return Results.NoContent();
     }
+
+    // The entry as it is once its person is locked. It is read after the lock, because another
+    // request may have changed or deleted it while this one waited.
+    private static async Task<Entry?> LockedEntry(Guid id, Guid own, MakronDb db, CurrentUser me)
+    {
+        var member = await Reachable(db, me, own)
+            .Where(e => e.Id == id)
+            .Select(e => (Guid?)e.MembershipId)
+            .SingleOrDefaultAsync();
+        if (member == null)
+        {
+            return null;
+        }
+        await db.LockMember(member.Value);
+        return await db.Entries.SingleOrDefaultAsync(e => e.Id == id);
+    }
+
+    public static IResult? BadRange(DateOnly from, DateOnly to) =>
+        to < from || to.DayNumber - from.DayNumber >= MaxDays
+            ? Answers.Invalid("to", $"The range is 1 to {MaxDays} days")
+            : null;
 
     private static IQueryable<Entry> Reachable(MakronDb db, CurrentUser me, Guid own) =>
         me.Role == Role.Admin ? db.Entries : db.Entries.Where(e => e.MembershipId == own);
@@ -175,7 +232,8 @@ public static class EntryRoutes
     private static IQueryable<EntryDto> Dtos(IQueryable<Entry> entries, MakronDb db, CurrentUser me)
     {
         bool admin = me.Role == Role.Admin;
-        return from e in entries
+        return from priced in db.Priced(entries)
+            let e = priced.Entry
             join a in db.Assignments on e.AssignmentId equals a.Id
             join p in db.Projects on a.ProjectId equals p.Id
             orderby e.EntryDate, e.StartTime, e.Id
@@ -193,12 +251,9 @@ public static class EntryRoutes
                 e.Label,
                 e.Note,
                 e.EditedByAdmin,
-                admin
-                    ? e.Billable
-                        ?? db.AssignmentRates.Any(r =>
-                            r.AssignmentId == e.AssignmentId && r.ValidFrom <= e.EntryDate
-                        )
-                    : null
+                admin ? priced.Billable : null,
+                admin ? priced.Rate : null,
+                admin ? priced.Amount : null
             );
     }
 
@@ -208,6 +263,6 @@ public static class EntryRoutes
             "Give 1 to 1440 minutes, or a start and an end that differ, in whole minutes"
         );
 
-    private static IResult Closed() =>
+    private static IResult Ended() =>
         Answers.Conflict("This assignment has ended or its project is archived");
 }
