@@ -24,6 +24,9 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run format:check
+      # The dotnet job checks that openapi.json is what the server publishes. This checks that
+      # the client's types come from that file.
+      - run: npm run api-types && git diff --exit-code client/src/api-types.ts
       - run: npm run typecheck
       # Build FIRST: the LAN test in tests/lan-bind.test.js requests `/`, and the server
       # only serves the client when `client/dist` exists.

@@ -13,12 +13,14 @@ public static class MemberRoutes
     {
         var members = app.MapGroup("/api/members").RequireAuthorization(Policies.Admin);
 
-        members.MapGet("", List);
-        members.MapPost("", Add);
-        members.MapPost("/{id:guid}/role", SetRole);
-        members.MapPost("/{id:guid}/deactivate", Deactivate);
-        members.MapPost("/{id:guid}/activate", Activate);
-        members.MapPost("/{id:guid}/password", ResetPassword);
+        members.MapGet("", List).Produces<List<MemberDto>>();
+        members.MapPost("", Add).Produces<MemberDto>(StatusCodes.Status201Created);
+        members.MapPost("/{id:guid}/role", SetRole).Produces(StatusCodes.Status204NoContent);
+        members.MapPost("/{id:guid}/deactivate", Deactivate)
+            .Produces(StatusCodes.Status204NoContent);
+        members.MapPost("/{id:guid}/activate", Activate).Produces(StatusCodes.Status204NoContent);
+        members.MapPost("/{id:guid}/password", ResetPassword)
+            .Produces(StatusCodes.Status204NoContent);
     }
 
     private static IQueryable<Membership> InCompany(MakronDb db, CurrentUser me) =>

@@ -12,10 +12,15 @@ public static class ReportRoutes
 {
     public static void MapReports(this WebApplication app)
     {
-        app.MapGet("/api/reports/own", Own).RequireAuthorization(p => p.RequireClaim("company"));
-        app.MapGet("/api/reports/team", Team).RequireAuthorization(Policies.Admin);
+        app.MapGet("/api/reports/own", Own)
+            .RequireAuthorization(p => p.RequireClaim("company"))
+            .Produces<List<ReportRow>>();
+        app.MapGet("/api/reports/team", Team)
+            .RequireAuthorization(Policies.Admin)
+            .Produces<List<ReportRow>>();
         app.MapGet("/api/clients/{id:guid}/invoice-basis", Invoice)
-            .RequireAuthorization(Policies.Admin);
+            .RequireAuthorization(Policies.Admin)
+            .Produces<InvoiceBasis>();
     }
 
     private static async Task<IResult> Own(

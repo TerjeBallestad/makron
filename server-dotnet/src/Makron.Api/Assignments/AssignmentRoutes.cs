@@ -14,11 +14,13 @@ public static class AssignmentRoutes
     public static void MapAssignments(this WebApplication app)
     {
         var admin = app.MapGroup("/api/assignments").RequireAuthorization(Policies.Admin);
-        admin.MapGet("", List);
-        admin.MapPost("", Create);
-        admin.MapPost("/{id:guid}/end", End);
-        admin.MapPut("/{id:guid}/rates/{validFrom}", PutRate);
-        admin.MapDelete("/{id:guid}/rates/{validFrom}", DeleteRate);
+        admin.MapGet("", List).Produces<List<AssignmentDto>>();
+        admin.MapPost("", Create).Produces<AssignmentDto>(StatusCodes.Status201Created);
+        admin.MapPost("/{id:guid}/end", End).Produces(StatusCodes.Status204NoContent);
+        admin.MapPut("/{id:guid}/rates/{validFrom}", PutRate)
+            .Produces(StatusCodes.Status204NoContent);
+        admin.MapDelete("/{id:guid}/rates/{validFrom}", DeleteRate)
+            .Produces(StatusCodes.Status204NoContent);
     }
 
     private static async Task<IResult> List(MakronDb db) =>

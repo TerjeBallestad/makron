@@ -11,10 +11,10 @@ public static class TemplateRoutes
     {
         var templates = app.MapGroup("/api/templates")
             .RequireAuthorization(p => p.RequireClaim("company"));
-        templates.MapGet("", List);
-        templates.MapPost("", Create);
-        templates.MapPut("/{id:guid}", Replace);
-        templates.MapDelete("/{id:guid}", Delete);
+        templates.MapGet("", List).Produces<List<TemplateDto>>();
+        templates.MapPost("", Create).Produces<TemplateDto>(StatusCodes.Status201Created);
+        templates.MapPut("/{id:guid}", Replace).Produces<TemplateDto>();
+        templates.MapDelete("/{id:guid}", Delete).Produces(StatusCodes.Status204NoContent);
     }
 
     private static async Task<IResult> List(MakronDb db, CurrentUser me)
