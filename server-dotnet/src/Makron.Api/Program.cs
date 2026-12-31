@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Makron.Api.Auth;
+using Makron.Api.Assignments;
 using Makron.Api.Clients;
 using Makron.Api.Data;
 using Makron.Api.Members;
@@ -270,78 +271,9 @@ app.MapPost(
     )
     .RequireAuthorization();
 
-app.MapGet(
-        "/api/clients",
-        async (MakronDb db) =>
-        {
-            return await db
-                .Clients.Where(c => !c.Archived)
-                .OrderBy(c => c.Name)
-                .Select(c => new ClientDto(c.Id, c.Name))
-                .ToListAsync();
-        }
-    )
-    .RequireAuthorization(p => p.RequireClaim("company"));
-
-app.MapPost(
-        "/api/clients",
-        async (NewClient req, MakronDb db, CurrentUser me) =>
-        {
-            if (string.IsNullOrWhiteSpace(req.Name))
-            {
-                return Results.ValidationProblem(
-                    new Dictionary<string, string[]> { ["name"] = ["The name cannot be empty"] }
-                );
-            }
-            try
-            {
-                var client = new Client { Name = req.Name.Trim(), CompanyId = me.CompanyId!.Value };
-                db.Add(client);
-                await db.SaveChangesAsync();
-                return Results.Created(
-                    $"/api/clients/{client.Id}",
-                    new ClientDto(client.Id, client.Name)
-                );
-            }
-            catch (DbUpdateException ex)
-                when (ex.InnerException
-                        is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation }
-                )
-            {
-                return Results.Conflict();
-            }
-        }
-    )
-    .RequireAuthorization(Policies.Admin);
-
-// The caller's projects: the ones they have an active assignment on (DD-032).
-// The query filter keeps it to the chosen company.
-app.MapGet(
-        "/api/projects",
-        async (MakronDb db, CurrentUser me) =>
-        {
-            return await db
-                .Projects.Where(p =>
-                    !p.Archived
-                    && db.Assignments.Any(a =>
-                        a.ProjectId == p.Id
-                        && a.EndedAt == null
-                        && db.Memberships.Any(m => m.Id == a.MembershipId && m.UserId == me.UserId)
-                    )
-                )
-                .OrderBy(p => p.Code)
-                .Select(p => new ProjectDto(
-                    p.Id,
-                    p.Code,
-                    p.Name,
-                    p.ClientId,
-                    db.Clients.Where(c => c.Id == p.ClientId).Select(c => c.Name).FirstOrDefault()
-                ))
-                .ToListAsync();
-        }
-    )
-    .RequireAuthorization(p => p.RequireClaim("company"));
-
+app.MapClients();
+app.MapProjects();
+app.MapAssignments();
 app.MapMembers();
 
 app.Run();
