@@ -30,7 +30,19 @@ public class MakronFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("ConnectionStrings:makron", _pg.GetConnectionString());
         builder.UseSetting("KeyCertificate:Path", _certPath);
         builder.UseSetting("KeyCertificate:Password", "test");
+        // Tests log in as the same few people all the time. LoginLimitTests sets its own limits.
+        builder.UseSetting("LoginLimits:PerAccount", "100000");
+        builder.UseSetting("LoginLimits:PerAddress", "100000");
     }
+
+    // The environment for the server started as its own process, on the same database.
+    public Dictionary<string, string?> ProcessSettings =>
+        new()
+        {
+            ["ConnectionStrings__makron"] = _pg.GetConnectionString(),
+            ["KeyCertificate__Path"] = _certPath,
+            ["KeyCertificate__Password"] = "test",
+        };
 
     public async Task InitializeAsync()
     {

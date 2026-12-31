@@ -116,12 +116,25 @@ builder.Services.ConfigureHttpJsonOptions(o =>
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddSingleton<PasswordHasher<User>>();
 builder.Services.AddScoped<CurrentUser>();
+builder.Services.AddSingleton<LoginLimits>();
 
 var app = builder.Build();
 
 using (var scope = app.Services.CreateScope())
 {
     await scope.ServiceProvider.GetRequiredService<MakronDb>().Database.MigrateAsync();
+}
+
+if (args is [CreateAdmin.Name, .. var options])
+{
+    using var scope = app.Services.CreateScope();
+    return await CreateAdmin.Run(
+        options,
+        scope.ServiceProvider.GetRequiredService<MakronDb>(),
+        scope.ServiceProvider.GetRequiredService<PasswordHasher<User>>(),
+        CreateAdmin.ReadPassword,
+        Console.Error
+    );
 }
 
 foreach (var key in app.Services.GetRequiredService<IKeyManager>().GetAllKeys())
@@ -156,19 +169,40 @@ app.MapGet(
     }
 );
 
+// Nobody's password. A login for an unknown email is checked against it.
+var nobody = new User
+{
+    Email = "",
+    Name = "",
+    PasswordHash = "",
+};
+nobody.PasswordHash = new PasswordHasher<User>().HashPassword(nobody, Guid.NewGuid().ToString());
+
 app.MapPost(
     "/api/login",
-    async (LoginRequest request, MakronDb db, PasswordHasher<User> hasher) =>
+    async (
+        LoginRequest request,
+        HttpContext http,
+        MakronDb db,
+        PasswordHasher<User> hasher,
+        LoginLimits limits
+    ) =>
     {
         var email = Emails.Normalize(request.Email);
-        var user = await db.Users.SingleOrDefaultAsync(u => u.Email == email);
-        if (user == null)
+        if (limits.Login(http, email) is { } tooMany)
         {
-            return Results.Unauthorized();
+            return tooMany;
         }
+        var user = await db.Users.SingleOrDefaultAsync(u => u.Email == email);
 
-        var check = hasher.VerifyHashedPassword(user, user.PasswordHash, request.Password);
-        if (check == PasswordVerificationResult.Failed)
+        // The check is the slow part. An unknown email goes through it too, or a fast answer
+        // would tell that nobody has a login with it.
+        var check = hasher.VerifyHashedPassword(
+            user ?? nobody,
+            (user ?? nobody).PasswordHash,
+            request.Password ?? ""
+        );
+        if (user == null || check == PasswordVerificationResult.Failed)
         {
             return Results.Unauthorized();
         }
@@ -241,24 +275,35 @@ app.MapPost(
 
 app.MapPost(
         "/api/me/password",
-        async (ChangePassword request, MakronDb db, CurrentUser me, PasswordHasher<User> hasher) =>
+        async (
+            ChangePassword request,
+            HttpContext http,
+            MakronDb db,
+            CurrentUser me,
+            PasswordHasher<User> hasher,
+            LoginLimits limits
+        ) =>
         {
             if (!Passwords.LongEnough(request.NewPassword))
             {
                 return Passwords.TooShort("newPassword");
             }
+            if (limits.PasswordChange(http, me.UserId) is { } tooMany)
+            {
+                return tooMany;
+            }
             var user = await db.Users.SingleAsync(u => u.Id == me.UserId);
             var check = hasher.VerifyHashedPassword(
                 user,
                 user.PasswordHash,
-                request.CurrentPassword
+                request.CurrentPassword ?? ""
             );
             if (check == PasswordVerificationResult.Failed)
             {
                 return Results.Forbid();
             }
             user.SecurityStamp = Guid.NewGuid();
-            user.PasswordHash = hasher.HashPassword(user, request.NewPassword);
+            user.PasswordHash = hasher.HashPassword(user, request.NewPassword!);
             await db.SaveChangesAsync();
 
             var claims = new List<Claim>
@@ -287,6 +332,7 @@ app.MapTimer();
 app.MapMembers();
 
 app.Run();
+return 0;
 
 static IResult SignIn(List<Claim> claims) =>
     Results.SignIn(
