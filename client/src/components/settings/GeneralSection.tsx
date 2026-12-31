@@ -1,35 +1,20 @@
 import React from 'react';
-import TT from '../../i18n';
-import { SectionLabel, Input } from '@terjeballestad/bob';
+import MK, { setLanguage } from '../../i18n';
+import { SectionLabel } from '@terjeballestad/bob';
 import { OptionSelect } from '../OptionSelect';
 import { clsx } from 'clsx';
 import { label, section, sectionLabel, small } from './section';
-import type { AppState } from '../../../../shared/types';
-import type { UiActions } from '../../types';
 
-interface GeneralSectionProps {
-  state: AppState;
-  ui: UiActions;
-  admin: boolean;
-}
-
-export function GeneralSection({ state, ui, admin }: GeneralSectionProps) {
+export function GeneralSection() {
   return (
-    <div className={section}>
-      <SectionLabel className={sectionLabel}>{TT.t('General')}</SectionLabel>
+    <div className={section} data-tt="settings-general">
+      <SectionLabel className={sectionLabel}>{MK.t('General')}</SectionLabel>
       <div className="flex items-center gap-2.5">
-        {admin && <span className={label}>{TT.t('Currency')}</span>}
-        {admin && (
-          <Input
-            value={state.settings.currency}
-            onChange={(e) => ui.setCurrency(e.target.value)}
-            className={clsx(small, 'w-17.5 font-mono')}
-          />
-        )}
-        <span className={clsx(label, admin && 'ml-4')}>{TT.t('Language')}</span>
+        <span className={label}>{MK.t('Language')}</span>
         <OptionSelect
-          value={TT.lang}
-          onChange={(value) => ui.setLanguage(value)}
+          label={MK.t('Language')}
+          value={MK.lang}
+          onChange={setLanguage}
           options={[
             { value: 'en', label: 'English' },
             { value: 'no', label: 'Norsk' },

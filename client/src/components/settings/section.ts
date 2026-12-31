@@ -24,3 +24,5 @@ export const smallMono = `${smallBox} font-mono text-caption`;
 /** A code or id: a project code, a client id. Bob's text-id (12px, 450), the style of every
  *  other code in Makron. */
 export const code = 'font-mono text-id';
+/** A small form for something new, on a card. It adds its column tracks. */
+export const form = 'surface-card grid items-center gap-2 rounded-sm p-3 shadow-card';

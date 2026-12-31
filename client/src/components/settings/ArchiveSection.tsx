@@ -1,53 +1,62 @@
 import React from 'react';
-import TT, { head } from '../../i18n';
+import { useQuery } from '@tanstack/react-query';
+import MK, { head } from '../../i18n';
 import { SectionLabel, Button } from '@terjeballestad/bob';
-import type { AppState } from '../../../../shared/types';
-import type { UiActions } from '../../types';
 import { clsx } from 'clsx';
-import { projectText } from '../../projectColor';
+import { projectClass } from '../../projectColor';
+import { useSave } from '../../save';
+import { clientsQuery, editClient, editProject, projectsQuery } from '../../server';
+import { toast } from '../../toast';
 import { code, hint, label, row, section, sectionLabel, th } from './section';
 
 const COLS = 'grid-cols-[130px_1fr_70px_auto]';
 
-interface SettingsProps {
-  state: AppState;
-  ui: UiActions;
-}
-
-// SDD-002 ruling 7 (PLAN-006): the Archive surface. Archived clients & projects live here,
-// out of the active lists and creation pickers but still resolving for history, each with a
-// Restore that un-hides it. Admin-only (rendered only in the admin branch of SettingsView).
-// NOTE: the exact rendering (how archived attribution reads) is the Track F probe — this is
-// a faithful strong-executor pass, not the final feel verdict.
-export function ArchiveSection({ state, ui }: SettingsProps) {
-  const archivedClients = state.clients.filter((client) => client.archived);
-  const archivedProjects = state.projects.filter((project) => project.archived);
-  if (archivedClients.length === 0 && archivedProjects.length === 0) return null;
+/** Archived clients and projects, each with a way back. */
+export function ArchiveSection() {
+  const allProjects = useQuery(projectsQuery).data ?? [];
+  const projects = allProjects.filter((project) => project.archived);
+  const clients = (useQuery(clientsQuery).data ?? []).filter((client) => client.archived);
+  const restoreProject = useSave((id: string) => editProject(id, { archived: false }));
+  const restoreClient = useSave((id: string) => editClient(id, { archived: false }));
+  if (clients.length === 0 && projects.length === 0) return null;
   return (
-    <div className={section}>
-      <SectionLabel className={sectionLabel}>{TT.t('Archive')}</SectionLabel>
-      {archivedProjects.map((project) => (
-        <div key={'p:' + project.code} className={clsx(row, COLS)}>
-          <span className={clsx(code, projectText(state, project.code))}>{project.code}</span>
+    <div className={section} data-tt="settings-archive">
+      <SectionLabel className={sectionLabel}>{MK.t('Archived')}</SectionLabel>
+      {projects.map((project) => (
+        <div key={project.id} className={clsx(row, COLS)}>
+          <span className={clsx(code, projectClass(allProjects, project.id))}>{project.code}</span>
           <span className={label}>{project.name}</span>
           <span className={th}>{head('project')}</span>
-          <Button variant="ghost" size="sm" onClick={() => ui.restoreProject(project.code)}>
-            {TT.t('Restore')}
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() =>
+              restoreProject.mutate(project.id, {
+                // The code can be new: another project may have taken the old one.
+                onSuccess: (back) => toast(back.code + ' ' + MK.t('restored')),
+              })
+            }
+          >
+            {MK.t('Restore')}
           </Button>
         </div>
       ))}
-      {archivedClients.map((client) => (
-        <div key={'c:' + client.id} className={clsx(row, COLS)}>
-          <span className={code}>{client.id}</span>
+      {clients.map((client) => (
+        <div key={client.id} className={clsx(row, COLS)}>
+          <span></span>
           <span className={label}>{client.name}</span>
           <span className={th}>{head('client')}</span>
-          <Button variant="ghost" size="sm" onClick={() => ui.restoreClient(client.id)}>
-            {TT.t('Restore')}
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => restoreClient.mutate(client.id, { onSuccess: () => toast(MK.t('Client restored')) })}
+          >
+            {MK.t('Restore')}
           </Button>
         </div>
       ))}
       <div className={hint}>
-        {TT.t('archived items keep resolving for old reports & invoices; they are only hidden from new work.')}
+        {MK.t('Archived clients and projects stay in old reports and invoices. They are only hidden from new work.')}
       </div>
     </div>
   );
