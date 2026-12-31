@@ -19,11 +19,20 @@ public class User
     public Guid SecurityStamp { get; set; } = Guid.NewGuid();
 }
 
+public enum Role
+{
+    Employee,
+    Admin,
+}
+
+// One person's job in one company. Deactivated, never deleted (DD-037).
 public class Membership
 {
     public Guid Id { get; set; }
     public Guid UserId { get; set; }
     public Guid CompanyId { get; set; }
+    public Role Role { get; set; }
+    public DateTimeOffset? DeactivatedAt { get; set; }
 }
 
 public class Client
@@ -95,6 +104,15 @@ public class MakronDb(DbContextOptions<MakronDb> options, CurrentUser me)
             .HasForeignKey(m => m.CompanyId)
             .OnDelete(DeleteBehavior.Restrict);
         model.Entity<Membership>().HasIndex(m => new { m.CompanyId, m.UserId }).IsUnique();
+        model
+            .Entity<Membership>()
+            .Property(m => m.Role)
+            .HasConversion(r => r.ToString().ToLowerInvariant(), s => Enum.Parse<Role>(s, true));
+        model
+            .Entity<Membership>()
+            .ToTable(t =>
+                t.HasCheckConstraint("ck_memberships_role", "role IN ('admin', 'employee')")
+            );
 
         model.Entity<Client>().HasQueryFilter(c => c.CompanyId == _companyId);
         model

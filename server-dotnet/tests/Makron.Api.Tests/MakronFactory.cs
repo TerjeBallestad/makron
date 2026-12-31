@@ -18,7 +18,7 @@ public class MakronFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
     public const string Password = "correct horse battery";
 
-    // Ada works for Turtle AS, Bob for Other AS, and Carol for both.
+    // Ada is admin of Turtle AS and Bob of Other AS. Carol is an employee in both.
     public Company Turtle { get; } = new() { Name = "Turtle AS" };
     public Company Other { get; } = new() { Name = "Other AS" };
 
@@ -44,8 +44,8 @@ public class MakronFactory : WebApplicationFactory<Program>, IAsyncLifetime
         db.AddRange(Turtle, Other, ada, bob, carol);
         await db.SaveChangesAsync();
         db.AddRange(
-            new Membership { UserId = ada.Id, CompanyId = Turtle.Id },
-            new Membership { UserId = bob.Id, CompanyId = Other.Id },
+            new Membership { UserId = ada.Id, CompanyId = Turtle.Id, Role = Role.Admin },
+            new Membership { UserId = bob.Id, CompanyId = Other.Id, Role = Role.Admin },
             new Membership { UserId = carol.Id, CompanyId = Turtle.Id },
             new Membership { UserId = carol.Id, CompanyId = Other.Id }
         );
