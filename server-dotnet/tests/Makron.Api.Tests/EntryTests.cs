@@ -150,6 +150,7 @@ public class EntryTests(MakronFactory factory) : IClassFixture<MakronFactory>
             f =>
                 f.Name.Contains("bill", StringComparison.OrdinalIgnoreCase)
                 || f.Name.Contains("rate", StringComparison.OrdinalIgnoreCase)
+                || f.Name.Contains("amount", StringComparison.OrdinalIgnoreCase)
         );
 
         var create = await carol.PostAsJsonAsync(

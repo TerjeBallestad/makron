@@ -17,6 +17,7 @@ using Makron.Api.Data;
 using Makron.Api.Entries;
 using Makron.Api.Members;
 using Makron.Api.Projects;
+using Makron.Api.Segments;
 using Makron.Api.Templates;
 using Makron.Api.Timer;
 
@@ -278,6 +279,7 @@ app.MapClients();
 app.MapProjects();
 app.MapAssignments();
 app.MapEntries();
+app.MapSegments();
 app.MapTemplates();
 app.MapTimer();
 app.MapMembers();

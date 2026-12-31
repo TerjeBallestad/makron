@@ -139,6 +139,24 @@ public class MakronFactory : WebApplicationFactory<Program>, IAsyncLifetime
                 .SingleAsync()
         );
 
+    // A new person with one job, in Turtle AS. Returns the email to log in with.
+    public Task<string> NewPerson(Role role = Role.Employee) =>
+        WithDb(async db =>
+        {
+            var user = NewUser($"{Guid.NewGuid()}@turtle.test", "Someone");
+            db.Add(user);
+            db.Add(
+                new Membership
+                {
+                    UserId = user.Id,
+                    CompanyId = Turtle.Id,
+                    Role = role,
+                }
+            );
+            await db.SaveChangesAsync();
+            return user.Email;
+        });
+
     // A new project with this person on it, and a rate from 1 January 2026 when one is given.
     // Returns the assignment's id: what hours are logged on.
     public async Task<Guid> PutOnProject(
