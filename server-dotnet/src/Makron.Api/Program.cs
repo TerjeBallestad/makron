@@ -1,6 +1,8 @@
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.DataProtection;
@@ -11,6 +13,7 @@ using Npgsql;
 using Makron.Api.Auth;
 using Makron.Api.Clients;
 using Makron.Api.Data;
+using Makron.Api.Members;
 using Makron.Api.Projects;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -33,6 +36,11 @@ builder
             ctx.Response.StatusCode = StatusCodes.Status401Unauthorized;
             return Task.CompletedTask;
         };
+        o.Events.OnRedirectToAccessDenied = ctx =>
+        {
+            ctx.Response.StatusCode = StatusCodes.Status403Forbidden;
+            return Task.CompletedTask;
+        };
         o.Events.OnValidatePrincipal = async ctx =>
         {
             using var scope = ctx.HttpContext.RequestServices.CreateScope();
@@ -45,11 +53,28 @@ builder
             var user = await db.Users.SingleOrDefaultAsync(u => u.Id == userId);
             bool ok = user != null && user.SecurityStamp.ToString() == stamp;
 
+            // The role comes from the database on every request and never from the cookie, so
+            // a changed role or a deactivation counts from the person's next request.
+            var identity = (ClaimsIdentity)claims.Identity!;
+            foreach (var old in identity.FindAll(identity.RoleClaimType).ToList())
+            {
+                identity.RemoveClaim(old);
+            }
+
             if (ok && company != null)
             {
-                ok = await db.Memberships.AnyAsync(m =>
-                    m.UserId == userId && m.CompanyId == Guid.Parse(company)
-                );
+                var companyId = Guid.Parse(company);
+                var role = await db
+                    .Memberships.Where(m =>
+                        m.UserId == userId && m.CompanyId == companyId && m.DeactivatedAt == null
+                    )
+                    .Select(m => (Role?)m.Role)
+                    .SingleOrDefaultAsync();
+                ok = role != null;
+                if (ok)
+                {
+                    identity.AddClaim(new Claim(identity.RoleClaimType, role.ToString()!));
+                }
             }
             if (!ok)
             {
@@ -71,7 +96,17 @@ builder
     .PersistKeysToDbContext<MakronDb>()
     .ProtectKeysWithCertificate(keyCertificate);
 
-builder.Services.AddAuthorization();
+builder.Services.AddAuthorization(o =>
+    o.AddPolicy(
+        Policies.Admin,
+        p => p.RequireClaim("company").RequireRole(nameof(Role.Admin))
+    )
+);
+builder.Services.ConfigureHttpJsonOptions(o =>
+    o.SerializerOptions.Converters.Add(
+        new JsonStringEnumConverter(JsonNamingPolicy.CamelCase, allowIntegerValues: false)
+    )
+);
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddSingleton<PasswordHasher<User>>();
 builder.Services.AddScoped<CurrentUser>();
@@ -119,7 +154,8 @@ app.MapPost(
     "/api/login",
     async (LoginRequest request, MakronDb db, PasswordHasher<User> hasher) =>
     {
-        var user = await db.Users.SingleOrDefaultAsync(u => u.Email == request.Email);
+        var email = Emails.Normalize(request.Email);
+        var user = await db.Users.SingleOrDefaultAsync(u => u.Email == email);
         if (user == null)
         {
             return Results.Unauthorized();
@@ -131,9 +167,14 @@ app.MapPost(
             return Results.Unauthorized();
         }
         var companyIds = await db
-            .Memberships.Where(m => m.UserId == user.Id)
+            .Memberships.Where(m => m.UserId == user.Id && m.DeactivatedAt == null)
             .Select(m => m.CompanyId)
             .ToListAsync();
+        // Deactivated everywhere means no login (DD-037).
+        if (companyIds.Count == 0)
+        {
+            return Results.Unauthorized();
+        }
 
         var claims = new List<Claim>
         {
@@ -159,7 +200,9 @@ app.MapGet(
                 return Results.Unauthorized();
             }
 
-            return Results.Ok(new MeDto(meUser.Id, meUser.Email, meUser.Name, me.CompanyId));
+            return Results.Ok(
+                new MeDto(meUser.Id, meUser.Email, meUser.Name, me.CompanyId, me.Role)
+            );
         }
     )
     .RequireAuthorization();
@@ -169,7 +212,9 @@ app.MapPost(
         async (ChooseCompany request, MakronDb db, CurrentUser me) =>
         {
             bool isMember = await db.Memberships.AnyAsync(m =>
-                m.CompanyId == request.CompanyId && m.UserId == me.UserId
+                m.CompanyId == request.CompanyId
+                && m.UserId == me.UserId
+                && m.DeactivatedAt == null
             );
 
             if (!isMember)
@@ -192,6 +237,10 @@ app.MapPost(
         "/api/me/password",
         async (ChangePassword request, MakronDb db, CurrentUser me, PasswordHasher<User> hasher) =>
         {
+            if (!Passwords.LongEnough(request.NewPassword))
+            {
+                return Passwords.TooShort("newPassword");
+            }
             var user = await db.Users.SingleAsync(u => u.Id == me.UserId);
             var check = hasher.VerifyHashedPassword(
                 user,
@@ -263,7 +312,7 @@ app.MapPost(
             }
         }
     )
-    .RequireAuthorization(p => p.RequireClaim("company"));
+    .RequireAuthorization(Policies.Admin);
 
 // The caller's projects: the ones they have an active assignment on (DD-032).
 // The query filter keeps it to the chosen company.
@@ -292,6 +341,8 @@ app.MapGet(
         }
     )
     .RequireAuthorization(p => p.RequireClaim("company"));
+
+app.MapMembers();
 
 app.Run();
 
