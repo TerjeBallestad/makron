@@ -10,11 +10,13 @@ interface CommitInputProps {
   label: string;
   className?: string;
   placeholder?: string;
+  /** An empty field is a value too, and is saved. */
+  optional?: boolean;
 }
 
-/** A field that saves when the person leaves it or presses Enter. Escape, or an empty field, goes
- *  back to the stored value. */
-export function CommitInput({ value, onCommit, label, className, placeholder }: CommitInputProps) {
+/** A field that saves when the person leaves it or presses Enter. Escape goes back to the
+ *  stored value, and so does an empty field that is not optional. */
+export function CommitInput({ value, onCommit, label, className, placeholder, optional = false }: CommitInputProps) {
   const draft = useDraft(value, (text) => onCommit(text.trim()));
   const cancelled = React.useRef(false);
   return (
@@ -26,7 +28,7 @@ export function CommitInput({ value, onCommit, label, className, placeholder }: 
       onChange={(e) => draft.type(e.target.value)}
       onBlur={() => {
         const text = draft.text.trim();
-        if (cancelled.current || !text || text === value) draft.drop();
+        if (cancelled.current || (!text && !optional) || text === value) draft.drop();
         else void draft.commit();
         cancelled.current = false;
       }}

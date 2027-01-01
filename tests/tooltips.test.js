@@ -1,7 +1,7 @@
 // Bob 2.3's Tooltip (SB-038) replaces the native `title` hover text on Makron's controls.
 //
-// - No element in the client sets a native `title`, except the two "edited by admin" markers. They
-//   are text, not controls, and Bob's Tooltip needs a focusable child. A `title` prop on Modal and
+// - No element in the client sets a native `title`, except the "edited by admin" marker. It
+//   is text, not a control, and Bob's Tooltip needs a focusable child. A `title` prop on Modal and
 //   TopBar is their heading, not the HTML attribute, so those two components may take one. The
 //   attribute counts in every spelling: either quote, a space around `=`.
 // - No other code can hand an element a title: a `title` property or shorthand, a spread of one,
@@ -12,7 +12,7 @@
 //   on import, so the scan sees every one.
 //
 // A text scan cannot follow a title through a variable (`const p = { title }` spread later).
-// tests-browser/tooltips.test.js checks the DOM of every view for that.
+// tests-browser/every-view.test.js checks the DOM of every view for that.
 //
 // ## Verified red-green: 2026-12-04
 //   - `title={TT.t('Archive')}` put back on ClientsSection's IconButton: the title case fails with
@@ -59,11 +59,8 @@ const lineOf = (text, index) => text.slice(text.lastIndexOf('\n', index) + 1, te
 
 /** Components whose `title` prop is a heading, not the HTML attribute. */
 const TITLE_PROP = new Set(['Modal', 'TopBar']);
-/** The native titles kept on purpose: file, element and the attribute as written. */
-const KEPT = [
-  "client/src/components/grid/EntryRow.tsx: span title={MK.t('edited by admin')}",
-  "client/src/components/views/ReviewView.tsx: span title={TT.t('edited by admin')}",
-];
+/** The native title kept on purpose: file, element and the attribute as written. */
+const KEPT = ["client/src/components/grid/EntryRow.tsx: span title={MK.t('edited by admin')}"];
 /** `title` properties that never reach an element's attribute: file and line. */
 const NOT_THE_ATTRIBUTE = [
   // TopBar's heading prop: its type and its parameter.
@@ -82,7 +79,7 @@ describe('Bob Tooltip in place of native title', () => {
     }
   });
 
-  it('no element sets a native title, but the two edited-by-admin markers', () => {
+  it('no element sets a native title, but the edited-by-admin marker', () => {
     const found = sources.flatMap(({ path, text }) =>
       [...text.matchAll(/(?<![\w-])title\s*=\s*(?=["'{])/g)].flatMap((m) => {
         // The element the attribute belongs to: the last tag opened before it.

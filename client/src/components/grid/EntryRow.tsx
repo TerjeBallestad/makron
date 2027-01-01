@@ -20,6 +20,14 @@ const LOCKED_CELL = 'truncate px-2.25 py-1.5';
 const LOCKED_STRIPES =
   'bg-[repeating-linear-gradient(-45deg,transparent,transparent_6px,rgba(255,255,255,0.014)_6px,rgba(255,255,255,0.014)_12px)]';
 
+/** Says that an admin changed the hours. A native title, kept on purpose: the marker is text, not a
+ *  control, and the title spells out its short word. Bob's Tooltip needs a focusable child (SB-038). */
+export const EditedMark = () => (
+  <span className="flex-none font-mono text-tiny text-accent" title={MK.t('edited by admin')}>
+    ✎ {MK.t('edited')}
+  </span>
+);
+
 /** Hours that are submitted or approved: dimmed and striped, with nothing to edit or focus. */
 export function LockedRow({ row, admin }: { row: Row; admin: boolean }) {
   return (
@@ -27,13 +35,7 @@ export function LockedRow({ row, admin }: { row: Row; admin: boolean }) {
       <span className={clsx(LOCKED_CELL, 'font-mono text-caption text-muted')}>{formatTime(row)}</span>
       <span className={clsx(LOCKED_CELL, 'flex items-baseline gap-1.5')}>
         <TaskName row={row} />
-        {/* A native title, kept on purpose: the marker is text, not a control, and the title
-            spells out its short word. Bob's Tooltip needs a focusable child (SB-038). */}
-        {row.editedByAdmin && (
-          <span className="flex-none font-mono text-tiny text-accent" title={MK.t('edited by admin')}>
-            ✎ {MK.t('edited')}
-          </span>
-        )}
+        {row.editedByAdmin && <EditedMark />}
       </span>
       <span className={clsx(LOCKED_CELL, 'text-body text-muted')}>{row.note}</span>
       {admin && <span className="px-1.5">{row.billable !== undefined && <BillChip billable={row.billable} />}</span>}
