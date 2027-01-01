@@ -61,7 +61,7 @@ export function EntryRow({ row, sheet, reg, nav, admin }: EntryRowProps) {
   // CSS (the row is the Tailwind group "row"; its children use group-hover/row), so the row does
   // not draw again on every mouse move.
   return (
-    <div className={clsx(gridRow, 'group/row hover:bg-app-hover')} data-tt="entry-row">
+    <div className={clsx(gridRow, 'group/row hover:bg-panel-hover')} data-tt="entry-row">
       <TimeCell row={row} sheet={sheet} reg={reg} nav={nav} />
       <TaskCell row={row} sheet={sheet} reg={reg} nav={nav} />
       <div className="flex min-w-0 items-center gap-1.5">

@@ -17,7 +17,7 @@ export function TopBar({ title, own }: { title: string; own: OwnRows }) {
   const running = timer ? own.timerRow(timer) : sheet.rows.find(isRunning);
   return (
     // BOB GAP: Bob's --topbar-h token has no Tailwind class, so the height reads the token.
-    <header className="flex h-(--topbar-h) shrink-0 items-center gap-3 border-b border-subtle px-5">
+    <header className="flex h-(--topbar-h) shrink-0 items-center gap-3 border-b border-(--bg-card) px-5">
       <span className="text-heading text-primary">{title}</span>
       <span className="ml-auto flex items-center gap-2.5">
         {running && (

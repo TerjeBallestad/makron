@@ -63,7 +63,7 @@ export function ReviewView({ me }: { me: Me }) {
                 className={clsx(
                   // DD-039: selection tints the fill with the accent; hover changes the fill.
                   'flex w-full cursor-pointer items-center gap-2 rounded-sm border-0 px-2 py-1.5 text-left',
-                  id === picked ? 'bg-selected' : 'bg-transparent hover:bg-app-hover',
+                  id === picked ? 'bg-selected' : 'bg-transparent hover:bg-panel-hover',
                 )}
                 onClick={() => setPicked(id)}
               >
@@ -170,7 +170,7 @@ function TwelveMonths({ member, own, last, open, setOpen }: TwelveMonthsProps) {
                   'flex cursor-pointer items-center gap-1.5 rounded-chip border py-1 pr-2 pl-2.25',
                   SEGMENT_BORDER[state],
                   // DD-039: the open segment tints its fill with the accent; hover changes the fill.
-                  segment === opened ? 'bg-selected' : 'bg-transparent hover:bg-app-hover',
+                  segment === opened ? 'bg-selected' : 'bg-transparent hover:bg-panel-hover',
                 )}
                 aria-expanded={segment === opened}
                 data-state={state}

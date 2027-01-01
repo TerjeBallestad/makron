@@ -51,9 +51,13 @@ function Frame({ me, companyId }: { me: Me; companyId: string }) {
       ? (projects?.find((project) => project.id === route.id)?.name ?? '')
       : MK.t(titles[route.view]);
   return (
-    <div className="flex h-screen bg-app font-sans">
+    <div className="surface-app flex h-screen overflow-hidden font-sans">
       <Sidebar me={me} route={route} setRoute={setRoute} />
-      <div className="flex min-w-0 flex-1 flex-col">
+      {/* The content sits on a rounded panel, inset in the darker frame, as in pm-board. */}
+      <div
+        className="surface-panel my-(--panel-inset) mr-(--panel-inset) flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-(--bg-card)"
+        data-tt="panel"
+      >
         <TopBar title={title} own={own} />
         <main className="min-h-0 flex-1 overflow-y-auto">
           {route.view === 'today' ? (
