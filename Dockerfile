@@ -1,28 +1,28 @@
-# Stage 1
-FROM node:22-slim AS build
-WORKDIR /app
+# One image: the built client in the .NET server's wwwroot.
+
+FROM node:22-slim AS client
+WORKDIR /src
 COPY package.json package-lock.json ./
 COPY client/package.json client/
-COPY server/package.json server/
 COPY tools/api-types/package.json tools/api-types/
-RUN npm ci
-COPY . .
+RUN npm ci --ignore-scripts
+COPY client/ client/
 RUN npm run build
-RUN npm prune --omit=dev
 
-# Stage 2
-FROM node:22-slim AS runtime
-ENV NODE_ENV=production
-ENV MK_DATA_DIR=/var/lib/time-turtle
-ENV PORT=3001
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS server
+WORKDIR /src
+COPY server-dotnet/src/Makron.Api/Makron.Api.csproj ./
+RUN dotnet restore
+COPY server-dotnet/src/Makron.Api/ ./
+RUN dotnet publish -c Release --no-restore -o /out
+
+FROM mcr.microsoft.com/dotnet/aspnet:10.0
+# As process 1, a .NET program that crashes does not exit: it spins, and the container looks up.
+RUN apt-get update && apt-get install -y --no-install-recommends tini && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
-COPY --from=build /app/node_modules node_modules
-COPY --from=build /app/package.json package.json
-COPY --from=build /app/server server
-COPY --from=build /app/shared shared
-COPY --from=build /app/client/dist client/dist
-RUN mkdir -p /var/lib/time-turtle && chown node:node /var/lib/time-turtle
-USER node
-EXPOSE 3001
-CMD ["node", "server/src/index.js"]
-
+COPY --from=server /out ./
+COPY --from=client /src/client/dist ./wwwroot
+ENV ASPNETCORE_HTTP_PORTS=8080
+EXPOSE 8080
+USER app
+ENTRYPOINT ["tini", "--", "dotnet", "Makron.Api.dll"]

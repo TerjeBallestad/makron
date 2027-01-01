@@ -2,7 +2,7 @@
 // Docker.
 //
 // Each app is the real thing: the .NET server on its own empty Postgres, its first admin made by
-// the create-admin command, and the built client in front with /api passed on to the server.
+// the create-admin command, and the built client, which the server serves as in the image.
 import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { createServer } from 'node:net';
@@ -10,7 +10,6 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium, request } from 'playwright';
-import { preview } from 'vite';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const API = join(ROOT, 'server-dotnet/src/Makron.Api');
@@ -68,7 +67,7 @@ export async function startApp({ env = {} } = {}) {
     openssl('pkcs12', '-export', '-inkey', key, '-in', cert, '-out', pfx, '-passout', 'pass:test');
 
     const port = await freePort();
-    app.api = `http://127.0.0.1:${port}`;
+    app.url = `http://127.0.0.1:${port}`;
     const options = {
       cwd: API,
       env: {
@@ -76,7 +75,8 @@ export async function startApp({ env = {} } = {}) {
         ConnectionStrings__makron: `Host=127.0.0.1;Port=${pgPort};Database=postgres;Username=postgres;Password=test`,
         KeyCertificate__Path: pfx,
         KeyCertificate__Password: 'test',
-        ASPNETCORE_URLS: app.api,
+        ASPNETCORE_URLS: app.url,
+        ASPNETCORE_WEBROOT: join(ROOT, 'client/dist'),
         ...env,
       },
     };
@@ -95,7 +95,7 @@ export async function startApp({ env = {} } = {}) {
       app.server = child;
       for (const out of [child.stdout, child.stderr]) out.on('data', (text) => (log += text));
       const answers = () =>
-        fetch(`${app.api}/api/health`).then(
+        fetch(`${app.url}/api/health`).then(
           (res) => res.ok,
           () => false,
         );
@@ -109,14 +109,6 @@ export async function startApp({ env = {} } = {}) {
       });
     app.stops.push(() => app.stopServer());
     await app.startServer();
-
-    const web = await preview({
-      root: join(ROOT, 'client'),
-      logLevel: 'silent',
-      preview: { port: await freePort(), strictPort: true, host: '127.0.0.1', proxy: { '/api': app.api } },
-    });
-    app.stops.push(() => web.close());
-    app.url = web.resolvedUrls.local[0];
 
     app.browser = await chromium.launch();
     app.stops.push(() => app.browser.close());
@@ -147,7 +139,7 @@ export async function signIn(page, { email, password } = ADMIN) {
 
 /** Calls to the API as this person, to set up data without the screens. */
 export async function apiAs(app, { email, password } = ADMIN) {
-  const http = await request.newContext({ baseURL: app.api });
+  const http = await request.newContext({ baseURL: app.url });
   const call = async (method, path, data) => {
     const res = await http.fetch(path, { method, data });
     if (!res.ok()) throw new Error(`${method} ${path}: ${res.status()} ${await res.text()}`);

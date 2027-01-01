@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.DataProtection.KeyManagement;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
@@ -103,6 +104,19 @@ builder
     .PersistKeysToDbContext<MakronDb>()
     .ProtectKeysWithCertificate(keyCertificate);
 
+// Behind a proxy, every request comes from the proxy. Each one adds the address it got the
+// request from, so the visitor is as many addresses from the end as there are proxies. An address
+// before that is what the visitor wrote, and does not count.
+var proxies = builder.Configuration.GetValue("Proxies", 0);
+builder.Services.Configure<ForwardedHeadersOptions>(o =>
+{
+    o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    o.ForwardLimit = proxies;
+    // The proxies have no fixed address in a cluster. The count is what is trusted.
+    o.KnownProxies.Clear();
+    o.KnownIPNetworks.Clear();
+});
+
 builder.Services.AddAuthorization(o =>
     o.AddPolicy(
         Policies.Admin,
@@ -156,6 +170,30 @@ foreach (var key in app.Services.GetRequiredService<IKeyManager>().GetAllKeys())
         );
     }
 }
+
+if (proxies > 0)
+{
+    app.UseForwardedHeaders();
+}
+
+// The built client, which the image has in wwwroot. In development Vite serves it. Before the
+// login check, which reads the database.
+app.UseDefaultFiles();
+app.UseStaticFiles(
+    new StaticFileOptions
+    {
+        // The build puts a hash in the names under /assets, so those never change. A browser asks
+        // for the others again each time, or after an update it would look for assets that are gone.
+        OnPrepareResponse = ctx =>
+            ctx.Context.Response.Headers.CacheControl = ctx.Context.Request.Path.StartsWithSegments(
+                "/assets"
+            )
+                ? "public, max-age=31536000, immutable"
+                : "no-cache",
+    }
+);
+app.UseAuthentication();
+app.UseAuthorization();
 
 if (app.Environment.IsDevelopment())
 {
