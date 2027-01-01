@@ -5,12 +5,12 @@
 // the create-admin command, and the built client in front with /api passed on to the server.
 import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium, request } from 'playwright';
 import { preview } from 'vite';
-import { freePort } from '../tests/util.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const API = join(ROOT, 'server-dotnet/src/Makron.Api');
@@ -27,6 +27,17 @@ export async function until(check, { timeout = 10000, step = 100 } = {}) {
     await new Promise((ok) => setTimeout(ok, step));
   }
 }
+
+/** A port from the OS. On a fixed one, a leftover dev server would answer in the test's place. */
+const freePort = () =>
+  new Promise((ok, fail) => {
+    const probe = createServer();
+    probe.on('error', fail);
+    probe.listen(0, () => {
+      const { port } = probe.address();
+      probe.close(() => ok(port));
+    });
+  });
 
 const docker = (...args) => execFileSync('docker', args, { encoding: 'utf8' }).trim();
 

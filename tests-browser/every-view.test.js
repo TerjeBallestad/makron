@@ -4,7 +4,7 @@
 // are spread onto an element.
 process.env.TZ = 'Europe/Oslo';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import MK from '../shared/core.js';
+import MK from '../client/src/i18n.ts';
 import { apiAs, openPage, signIn, startApp, stopApp, until } from './harness.js';
 
 const button = (scope, name) => scope.getByRole('button', { name, exact: true });

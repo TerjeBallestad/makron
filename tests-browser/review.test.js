@@ -1,7 +1,7 @@
 // Review, Reports, the invoice basis and the project page, on the real .NET server.
 process.env.TZ = 'Europe/Oslo';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import MK from '../shared/core.js';
+import MK from '../client/src/i18n.ts';
 import { ADMIN, apiAs, openPage, signIn, startApp, stopApp, until } from './harness.js';
 
 const EVA = { email: 'eva@turtle.test', name: 'Eva', password: 'evas long password' };

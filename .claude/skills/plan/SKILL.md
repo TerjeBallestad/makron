@@ -36,7 +36,7 @@ Load the `two-track` skill and classify: can an agent tell whether this work suc
 
 The point is the **app working**, not the plan artifact. The executor gets freedom and responsibility to make the feature actually work for the user.
 
-1. **Read the code yourself.** Trace the paths the work touches (facts-before-writing). Verify the source's code assumptions; note discrepancies. Key seams: `shared/core.js` (data model + md format, used by BOTH sides), `server/src/index.js` (role rules), `client/src/app.js` (sync engine).
+1. **Read the code yourself.** Trace the paths the work touches (facts-before-writing). Verify the source's code assumptions; note discrepancies. Key seams: `client/src/core.ts` (time parsing, dates), `server-dotnet/src/Makron.Api` (the routes and the role rules, one folder for each subject), `client/src/server.ts` (the client's calls and cache).
 2. **Write requirements, not task+test pairs.** Each requirement is a *user outcome*: what the user visibly does/reads afterwards — "an employee opens Reports and sees hours but no money columns" — never "implement `stripRates()` and make test Y green."
 3. **Chunk big.** Prefer few, large requirements — each as big as fits one executor context window.
 4. **Bind every requirement to a judge.** Load the `judge-ladder` skill; per requirement write a judge stanza in `verification`:
@@ -60,7 +60,7 @@ The point is the **app working**, not the plan artifact. The executor gets freed
 7. **Self-check before filing:**
    - *User-visible:* does the app get more real? Every visible beat has a requirement; evidence is not just tests/logs. If user-facing and all judges are `unit`/`api` → fix or justify.
    - *Mechanism fidelity:* the user approved the source's approach, not an alternative. Any deviation → `## Deviations` in `setupNotes` (MECHANISM_DEVIATION: what/source-says/plan-does/reason). Ambiguity → route to Terje, never resolve by guessing.
-   - *Split smell:* a requirement mixing >1 ownership boundary (client/server/shared), migration+wiring, or broad verbs (integrate/migrate/wire/cleanup) hiding several seams — split it or justify.
+   - *Split smell:* a requirement mixing >1 ownership boundary (client/server), migration+wiring, or broad verbs (integrate/migrate/wire/cleanup) hiding several seams — split it or justify.
    - *Role-safety:* anything touching rates, clients/projects writes, or entries ownership names its employee-session check explicitly.
 8. **File** per `references/pm-plan-contract.md`. Essential requirements live ONLY in PM-supported fields (`setupNotes`, `relevantFiles`, `designDecisions`, task `description/steps/verification/blockedBy`) — executors cannot read anything else. File autonomously; ask only for NEEDS_DECISION-grade ambiguity, scope change without source support, or risk of clobbering others' PM records. Verify `blockedBy` resolved to TASK-NNN after create, then `pm release <source-ID>` (§0) so the ticket is claimable by whoever executes.
 

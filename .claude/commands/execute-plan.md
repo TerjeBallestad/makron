@@ -50,7 +50,7 @@ House rules:
 
 1. **End-gate review** (maker≠checker — this is where refactoring belongs, NOT the red-green loop). For any non-trivial plan, spawn two parallel review sub-agents over the full run diff; don't merge findings across axes:
    - **Spec axis:** does the diff deliver each requirement via the approved mechanism? Judge stanzas honest (ran / can fail / passed)? Any silent MECHANISM_DEVIATION?
-   - **Standards axis:** repo conventions (shared/core.js owns the data model; role checks server-side; md round-trip preserved) plus the Fowler smell baseline. Named smells are judgment calls, not verdicts.
+   - **Standards axis:** repo conventions (the .NET server owns the data model, its OpenAPI document is the contract (DD-043); role checks server-side) plus the Fowler smell baseline. Named smells are judgment calls, not verdicts.
    Apply the fixes that survive triage; commit as its own review commit.
 2. **Post-run reconciliation:** build green · tree clean · every gate actually ran and can fail · user-visible requirements have above-`api` evidence rendered and LOOKED AT · role claims have employee-session evidence.
 3. All tasks done → `pm patch PLAN-NNN --stage done`.

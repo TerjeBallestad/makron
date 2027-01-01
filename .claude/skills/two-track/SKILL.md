@@ -11,7 +11,7 @@ description: The two-track classification (V/F) — decide whether work is agent
 
 > Can an agent tell whether this work succeeded?
 
-- **Yes → Track V (verifiable):** API endpoints, role enforcement, data model, markdown round-trip, migrations, refactors, build tooling, bug fixes with reproducible symptoms. Plan normally (`/plan` dial), judges from the `judge-ladder`.
+- **Yes → Track V (verifiable):** API endpoints, role enforcement, data model, migrations, refactors, build tooling, bug fixes with reproducible symptoms. Plan normally (`/plan` dial), judges from the `judge-ladder`.
 - **No — the criterion is feel → Track F (feelable):** keyboard-flow ergonomics (the grid IS the product), information density, visual design, what belongs in the employee vs admin view, anything about whether the app is pleasant to log hours in daily, pitch-readiness.
 - **Mixed (most feature work): split it.** The substrate is V; the feel is F. Plan only the substrate; name the feel surface as playable questions.
 

@@ -1,23 +1,23 @@
-// DD-037: a project's code is coloured by a class from a fixed list (client/src/projectColor.ts),
-// not by an inline style. The list maps each step TT.projColor returns to its class. A step with
-// no class leaves the code with no colour class at all, and nothing else would catch it.
-//
-// ## Verified red-green: 2026-11-27 — the 'var(--gold-9)' entry removed fails this test.
+// A project's colour and its text class (client/src/projectColor.ts, DD-037). A step whose class
+// reads another variable would draw the code and the dot of one project in two colours.
 import { describe, it, expect } from 'vitest';
-import TT from '../shared/core.js';
-import { PROJECT_TEXT, projectText } from '../client/src/projectColor.ts';
+import { projectClass, projectColor } from '../client/src/projectColor.ts';
 
-describe('project colour classes', () => {
-  it('every palette step TT.projColor returns has a text class that reads that step', () => {
-    const projects = Array.from({ length: 9 }, (_, i) => ({ code: 'P' + i }));
-    const state = { projects };
-    const codes = [...projects.map((project) => project.code), 'NOPE', null];
-    for (const code of codes) {
-      const step = TT.projColor(state, code);
-      const name = /^var\(--([a-z]+-\d+)\)$/.exec(step)?.[1];
-      expect(name, step).toBeTruthy();
-      expect(projectText(state, code)).toBe('text-' + name);
-    }
-    expect(Object.keys(PROJECT_TEXT).length).toBe(8);
+const projects = Array.from({ length: 9 }, (_, i) => ({ id: 'p' + i }));
+
+describe('project colours', () => {
+  it('the text class reads the same step as the colour, also for an unknown project', () => {
+    for (const id of [...projects.map((project) => project.id), 'nope'])
+      expect(projectColor(projects, id)).toBe(`var(--${projectClass(projects, id).replace('text-', '')})`);
+    expect(projectClass(projects, 'nope')).toBe('text-gray-8');
+  });
+  it('seven colours, then again from the first', () => {
+    const classes = projects.map(({ id }) => projectClass(projects, id));
+    expect(new Set(classes).size).toBe(7);
+    expect(classes[7]).toBe(classes[0]);
+  });
+  it('a project keeps its colour when a later one is added, in whatever order the list comes', () => {
+    const before = projectClass(projects.slice(0, 3), 'p1');
+    expect(projectClass([...projects].reverse(), 'p1')).toBe(before);
   });
 });
