@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import MK, { language, onLanguage } from '../i18n';
 import { meQuery, projectsQuery, sessionKey } from '../server';
 import type { Me } from '../server';
+import { OwnRows } from '../rows';
 import type { Route } from '../types';
 import { ChooseCompany } from './ChooseCompany';
 import { Login } from './Login';
@@ -11,6 +12,8 @@ import { Sidebar } from './Sidebar';
 import { TopBar } from './TopBar';
 import { SettingsView } from './settings/SettingsView';
 import { page } from './views/page';
+import { TodayView } from './views/TodayView';
+import { WeekView } from './views/WeekView';
 
 export function App() {
   const { data: me, failureCount } = useQuery(meQuery);
@@ -23,10 +26,13 @@ export function App() {
     ) : null;
   if (me === null) return <Login />;
   if (me.companyId === null) return <ChooseCompany me={me} />;
-  return <Frame key={sessionKey(me)} me={me} />;
+  return <Frame key={sessionKey(me)} me={me} companyId={me.companyId} />;
 }
 
-function Frame({ me }: { me: Me }) {
+function Frame({ me, companyId }: { me: Me; companyId: string }) {
+  const admin = me.role === 'admin';
+  // Drafts belong to one person in one company.
+  const [own] = React.useState(() => new OwnRows(`mk_drafts_${me.id}_${companyId}`, companyId));
   const [route, setRoute] = React.useState<Route>({ view: 'today' });
   const { data: projects } = useQuery(projectsQuery);
   const titles = {
@@ -45,9 +51,13 @@ function Frame({ me }: { me: Me }) {
     <div className="flex h-screen bg-app font-sans">
       <Sidebar me={me} route={route} setRoute={setRoute} />
       <div className="flex min-w-0 flex-1 flex-col">
-        <TopBar title={title} />
+        <TopBar title={title} own={own} />
         <main className="min-h-0 flex-1 overflow-y-auto">
-          {route.view === 'settings' ? (
+          {route.view === 'today' ? (
+            <TodayView own={own} admin={admin} />
+          ) : route.view === 'week' ? (
+            <WeekView own={own} admin={admin} />
+          ) : route.view === 'settings' ? (
             <SettingsView me={me} />
           ) : (
             <div className={page}>

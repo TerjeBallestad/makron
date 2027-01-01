@@ -1,6 +1,6 @@
 import React from 'react';
 import { Input } from '@terjeballestad/bob';
-import { isRefusal } from '../server';
+import { useDraft } from './useDraft';
 
 interface CommitInputProps {
   /** The stored value. */
@@ -12,41 +12,24 @@ interface CommitInputProps {
   placeholder?: string;
 }
 
-/**
- * A field that saves when the person leaves it or presses Enter, not on each key. Escape, or an
- * empty field, goes back to the stored value.
- *
- * What was typed shows until the save has an answer, and then the stored value shows, whatever it
- * is: a refused name must not stay on the screen as if it was saved. Only when the server was not
- * reached does the text stay, to be saved by leaving the field again.
- */
+/** A field that saves when the person leaves it or presses Enter. Escape, or an empty field, goes
+ *  back to the stored value. */
 export function CommitInput({ value, onCommit, label, className, placeholder }: CommitInputProps) {
-  const [draft, setDraft] = React.useState<string | null>(null);
+  const draft = useDraft(value, (text) => onCommit(text.trim()));
   const cancelled = React.useRef(false);
-  const commit = async () => {
-    const next = draft?.trim();
-    if (cancelled.current || !next || next === value) {
-      cancelled.current = false;
-      setDraft(null);
-      return;
-    }
-    // Somebody who typed on during the save keeps what they typed.
-    const done = () => setDraft((now) => (now === draft ? null : now));
-    try {
-      await onCommit(next);
-      done();
-    } catch (err) {
-      if (isRefusal(err)) done();
-    }
-  };
   return (
     <Input
       aria-label={label}
-      value={draft ?? value}
+      value={draft.text}
       placeholder={placeholder}
       className={className}
-      onChange={(e) => setDraft(e.target.value)}
-      onBlur={() => void commit()}
+      onChange={(e) => draft.type(e.target.value)}
+      onBlur={() => {
+        const text = draft.text.trim();
+        if (cancelled.current || !text || text === value) draft.drop();
+        else void draft.commit();
+        cancelled.current = false;
+      }}
       onKeyDown={(e) => {
         if (e.key !== 'Enter' && e.key !== 'Escape') return;
         cancelled.current = e.key === 'Escape';

@@ -1,81 +1,71 @@
 import React from 'react';
-import TT from '../../i18n';
+import MK from '../../i18n';
+import { formatTime, isRunning, parseTime } from '../../rows';
+import type { Row } from '../../rows';
+import type { Timesheet } from '../../timesheet';
+import type { RegisterCell, NavigateCell } from '../../types';
+import { useDraft } from '../useDraft';
 import { caretAtEnd } from './gridUtils';
 import { timeCell } from './cells';
-import type { Entry } from '../../../../shared/types';
-import type { UiActions, RegisterCell, NavigateCell } from '../../types';
 
 interface TimeCellProps {
-  entry: Entry;
-  ui: UiActions;
+  row: Row;
+  sheet: Timesheet;
   reg: RegisterCell;
   nav: NavigateCell;
 }
 
-export function TimeCell({ entry, ui, reg, nav }: TimeCellProps) {
-  const value = TT.fmtTimeCell(entry);
-  const [draft, setDraft] = React.useState<string | null>(null);
+export function TimeCell({ row, sheet, reg, nav }: TimeCellProps) {
+  const draft = useDraft(formatTime(row), (text) => sheet.change(row, parseTime(text)!));
+  const cancelled = React.useRef(false);
   const [err, setErr] = React.useState(false);
-  const commit = () => {
-    if (draft == null || draft === value) {
-      setDraft(null);
-      setErr(false);
-      return true;
-    }
-    if (draft.trim() === '') {
-      setDraft(null);
-      setErr(false);
-      return true;
-    }
-    const parsed = TT.parseTimeCell(draft);
-    if (!parsed) {
-      setErr(true);
-      return false;
-    }
-    const patch =
-      parsed.kind === 'duration'
-        ? { start: null, end: null, durMin: parsed.min }
-        : { start: parsed.start, end: parsed.kind === 'range' ? parsed.end : null, durMin: null };
-    ui.update(entry.id, patch);
-    setDraft(null);
-    setErr(false);
-    return true;
+  /** False, and the cell says so, when the text is not a time. */
+  const check = () => {
+    const ok = !draft.changed || draft.text.trim() === '' || parseTime(draft.text) !== null;
+    setErr(!ok);
+    return ok;
   };
   return (
     <input
-      ref={reg(entry.id, 0)}
-      value={draft != null ? draft : value}
+      ref={reg(row.key, 0)}
+      aria-label={MK.t('time')}
+      value={draft.text}
       spellCheck={false}
       onChange={(ev) => {
-        setDraft(ev.target.value);
+        draft.type(ev.target.value);
         setErr(false);
       }}
       onFocus={(ev) => ev.currentTarget.select()}
-      onBlur={commit}
+      // Leaving the cell saves it, whichever key or click it was.
+      onBlur={() => {
+        if (cancelled.current || draft.text.trim() === '') draft.drop();
+        else if (check()) void draft.commit();
+        cancelled.current = false;
+      }}
       onKeyDown={(ev) => {
         if (ev.key === 'Enter') {
-          if (commit()) nav(entry.id, 0, 'down');
+          if (check()) nav(row.key, 0, 'down');
         } else if (ev.key === 'Escape') {
-          setDraft(null);
+          cancelled.current = true;
           setErr(false);
           ev.currentTarget.blur();
         } else if (ev.key === 'Tab' && !ev.shiftKey) {
-          if (!commit()) ev.preventDefault();
-        } else if (ev.key === 'Backspace' && (draft != null ? draft : value) === '') {
+          if (!check()) ev.preventDefault();
+        } else if (ev.key === 'Backspace' && draft.text === '') {
           ev.preventDefault();
-          ui.remove(entry.id);
+          sheet.remove(row);
         } else if (ev.key === 'ArrowDown') {
           ev.preventDefault();
-          if (commit()) nav(entry.id, 0, 'down');
+          if (check()) nav(row.key, 0, 'down');
         } else if (ev.key === 'ArrowUp') {
           ev.preventDefault();
-          if (commit()) nav(entry.id, 0, 'up');
+          if (check()) nav(row.key, 0, 'up');
         } else if (ev.key === 'ArrowRight' && caretAtEnd(ev.currentTarget)) {
           ev.preventDefault();
-          if (commit()) nav(entry.id, 0, 'right');
+          if (check()) nav(row.key, 0, 'right');
         }
       }}
-      className={timeCell(err, TT.isRunning(entry) ? 'text-green' : 'text-primary')}
+      className={timeCell(err, isRunning(row) ? 'text-green' : 'text-primary')}
     />
   );
 }

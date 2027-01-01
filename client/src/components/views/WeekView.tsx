@@ -1,132 +1,113 @@
 import React from 'react';
-import TT from '../../i18n';
+import MK from '../../i18n';
 import { StatusDot, SectionLabel, Button, IconButton, Chip, Tooltip } from '@terjeballestad/bob';
 import { Check, ChevronLeft, ChevronRight } from 'lucide-react';
 import { TimeGrid } from '../grid/TimeGrid';
 import { GridFooter } from '../grid/GridFooter';
 import { SyntaxHint } from '../grid/SyntaxHint';
-import { entriesOn, sumMin, committedKeys, approvedKeys } from './viewUtils';
 import { clsx } from 'clsx';
 import { headerRow, page, pageTitle, subtle } from './page';
 import { segmentStatus } from '../../segmentStatus';
-import type { AppState } from '../../../../shared/types';
-import type { UiActions } from '../../types';
+import type { OwnRows } from '../../rows';
+import { sumMinutes, useTick, useTimesheet } from '../../timesheet';
 
-// A segment lives inside one calendar month, so its range is always "d–d Mon". The
-// month abbrev goes through the i18n-aware fmtMonth ("Jul 2026" → "Jul") so the chips
-// localize with the rest of the week header (fmtDayShort) instead of hardcoding English.
-function segRange(dates: string[]): string {
-  const firstDay = Number(dates[0].slice(8));
-  const lastDay = Number(dates[dates.length - 1].slice(8));
-  const month = TT.fmtMonth(dates[0].slice(0, 7)).split(' ')[0];
-  return firstDay + '–' + lastDay + ' ' + month;
+/** "28–31 Dec". A segment lives inside one month, and can be a single day. */
+function segRange(start: string, end: string): string {
+  const [first, last] = [start, end].map((date) => Number(date.slice(8)));
+  const month = MK.fmtMonth(start.slice(0, 7)).split(' ')[0];
+  return (first === last ? first : first + '–' + last) + ' ' + month;
 }
 
-interface ViewProps {
-  state: AppState;
-  ui: UiActions;
-}
-
-export function WeekView({ state, ui }: ViewProps) {
+export function WeekView({ own, admin }: { own: OwnRows; admin: boolean }) {
+  useTick();
   const [offset, setOffset] = React.useState(0);
-  const anchor = TT.addDays(TT.todayStr(), offset * 7);
-  const days = TT.weekDates(anchor);
-  const weekInfo = TT.isoWeek(days[0]);
-  const allEntries = state.entries.filter((entry) => days.includes(entry.date));
-  const today = TT.todayStr();
-  // SDD-002 ruling 4 (SB-024): one commit chip per (week∩month) segment — a month-
-  // straddling week shows two, each independently committable. State is per-user, so
-  // these are always the logged-in user's own segments.
-  const segments = TT.weekSegments(anchor);
-  const committed = committedKeys(state);
-  // SDD-002 ruling 5 (SB-025): an admin-APPROVED segment is LOCKED — the employee can no
-  // longer reopen it, so its reopen verb is gone and the chip reads 'locked'.
-  const approved = approvedKeys(state);
+  const anchor = MK.addDays(MK.todayStr(), offset * 7);
+  const days = MK.weekDates(anchor);
+  const weekInfo = MK.isoWeek(days[0]);
+  const today = MK.todayStr();
+  const sheet = useTimesheet(own, days[0], days[6]);
   return (
     <div className={page}>
       <div className={clsx(headerRow, 'items-baseline')}>
-        <h1 className={pageTitle}>{TT.t('Week') + ' ' + weekInfo.week}</h1>
+        <h1 className={pageTitle}>{MK.t('Week') + ' ' + weekInfo.week}</h1>
         <span className={subtle}>
-          {TT.fmtDayShort(days[0]) + ' → ' + TT.fmtDayShort(days[6]) + ' · ' + weekInfo.year}
+          {MK.fmtDayShort(days[0]) + ' → ' + MK.fmtDayShort(days[6]) + ' · ' + weekInfo.year}
         </span>
         <span className="ml-auto flex gap-1.5">
           {/* The week toolbar: icon-only arrows, so each has a tooltip. Makron has no week key. */}
-          <Tooltip label={TT.t('Previous week')} delay="toolbar">
-            <IconButton onClick={() => setOffset(offset - 1)} aria-label={TT.t('Previous week')} icon={ChevronLeft} />
+          <Tooltip label={MK.t('Previous week')} delay="toolbar">
+            <IconButton onClick={() => setOffset(offset - 1)} aria-label={MK.t('Previous week')} icon={ChevronLeft} />
           </Tooltip>
           {offset !== 0 && (
             <Button variant="ghost" size="sm" onClick={() => setOffset(0)}>
-              {TT.t('this week')}
+              {MK.t('this week')}
             </Button>
           )}
-          <Tooltip label={TT.t('Next week')} delay="toolbar">
-            <IconButton onClick={() => setOffset(offset + 1)} aria-label={TT.t('Next week')} icon={ChevronRight} />
+          <Tooltip label={MK.t('Next week')} delay="toolbar">
+            <IconButton onClick={() => setOffset(offset + 1)} aria-label={MK.t('Next week')} icon={ChevronRight} />
           </Tooltip>
         </span>
       </div>
-      {/* Unconditional: TT.weekSegments walks the week's 7 dates and always returns at least one
-          segment, so there is no empty-row case to guard. It was guarded while a shape could turn
-          committing off entirely (SB-181 removed that). */}
+      {/* What a person submits is a segment: the week, or its part inside one month. */}
       <div className="-mt-1.5 mb-4.5 flex flex-wrap gap-2.5" data-tt="week-seg-row">
-        {segments.map((segment) => {
-          const isCommitted = committed.has(segment.key);
-          const isLocked = approved.has(segment.key);
+        {sheet.segments.map((segment) => {
+          const approved = !!segment.approvedAt;
+          const submitted = !!segment.submittedAt;
+          const state = approved ? 'approved' : submitted ? 'submitted' : 'open';
           return (
             <div
-              key={segment.key}
+              key={segment.start}
               className={clsx(
                 'surface-card flex items-center gap-1.5 rounded-chip border py-0.75 pr-1.25 pl-2.5',
-                // The border is see-through green or indigo over the chip (DD-038). A locked
-                // segment is also committed, and its indigo wins.
-                isLocked ? 'border-indigo-9/45' : isCommitted ? 'border-green-9/40' : 'border-subtle',
+                // The border is see-through green or indigo over the chip (DD-038).
+                approved ? 'border-indigo-9/45' : submitted ? 'border-green-9/40' : 'border-subtle',
               )}
-              data-committed={isCommitted}
-              data-locked={isLocked}
+              data-state={state}
             >
               {/* The chip beside it says the state in words, so the shape has no label of its own. */}
-              <StatusDot {...segmentStatus({ committed: isCommitted, locked: isLocked })} />
-              <span className="font-mono text-caption text-secondary">{segRange(segment.dates)}</span>
-              <Chip tone={isLocked ? 'accent' : isCommitted ? 'green' : 'neutral'} mono={true}>
-                {isLocked ? TT.t('locked') : isCommitted ? TT.t('committed') : TT.t('open')}
+              <StatusDot {...segmentStatus({ committed: submitted, locked: approved })} />
+              <span className="font-mono text-caption text-secondary">{segRange(segment.start, segment.end)}</span>
+              <Chip tone={approved ? 'accent' : submitted ? 'green' : 'neutral'} mono={true}>
+                {MK.t(state)}
               </Chip>
-              {isLocked ? (
-                // Approved by an admin: no reopen verb — the segment is theirs to release now.
-                <span className="pr-1.25 text-tiny text-muted">{TT.t('approved by admin')}</span>
+              {approved ? (
+                // Only an admin can release it now.
+                <span className="pr-1.25 text-tiny text-muted">{MK.t('approved by admin')}</span>
               ) : (
-                // The week's main action, commit, is a filled secondary button; reopen stays ghost.
+                // The week's main action, submit, is a filled secondary button; withdraw stays ghost.
                 <Button
-                  variant={isCommitted ? 'ghost' : 'secondary'}
+                  variant={submitted ? 'ghost' : 'secondary'}
                   size="sm"
-                  icon={isCommitted ? undefined : Check}
-                  onClick={() => (isCommitted ? ui.uncommitSegment(segment.key) : ui.commitSegment(segment.key))}
+                  icon={submitted ? undefined : Check}
+                  onClick={() => (submitted ? sheet.withdraw(segment) : sheet.submit(segment))}
                 >
-                  {isCommitted ? TT.t('reopen') : TT.t('commit')}
+                  {MK.t(submitted ? 'withdraw' : 'submit')}
                 </Button>
               )}
             </div>
           );
         })}
       </div>
-      {days.map((day) => {
-        const entries = entriesOn(state, day);
-        if (!entries.length && day !== today && TT.parseDate(day) > new Date()) return null;
+      {(sheet.loaded ? days : []).map((day) => {
+        const rows = sheet.rows.filter((row) => row.date === day);
+        if (!rows.length && day > today) return null;
         return (
           <div key={day} className="mb-5.5">
             <div className="mb-1 flex items-baseline gap-2">
               <SectionLabel
                 dot={day === today ? <StatusDot state="outline" color="var(--bg-accent)" size={7} /> : null}
               >
-                {TT.fmtDayShort(day) + (day === today ? ' · ' + TT.t('today') : '')}
+                {MK.fmtDayShort(day) + (day === today ? ' · ' + MK.t('today') : '')}
               </SectionLabel>
-              <span className={clsx('ml-auto font-mono text-tiny', entries.length ? 'text-secondary' : 'text-muted')}>
-                {entries.length ? TT.fmtHours(sumMin(entries)) + TT.t('h') : '—'}
+              <span className={clsx('ml-auto font-mono text-tiny', rows.length ? 'text-secondary' : 'text-muted')}>
+                {rows.length ? MK.fmtHours(sumMinutes(rows)) + MK.t('h') : '—'}
               </span>
             </div>
-            <TimeGrid date={day} entries={entries} state={state} ui={ui} compact={true} />
+            <TimeGrid date={day} sheet={sheet} admin={admin} compact={true} />
           </div>
         );
       })}
-      <GridFooter entries={allEntries} state={state} />
+      {sheet.loaded && <GridFooter rows={sheet.rows} admin={admin} />}
       <SyntaxHint />
     </div>
   );

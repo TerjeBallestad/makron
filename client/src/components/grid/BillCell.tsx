@@ -1,55 +1,53 @@
 import React from 'react';
 import { Chip } from '@terjeballestad/bob';
-import type { Entry } from '../../../../shared/types';
-import type { UiActions, RegisterCell, NavigateCell } from '../../types';
+import MK from '../../i18n';
+import type { Row } from '../../rows';
+import type { Timesheet } from '../../timesheet';
+import type { RegisterCell, NavigateCell } from '../../types';
+
+/**
+ * One symbol at two tones (SDD-004): a green `$` is billable, a dimmed one is not. An entry's
+ * billability looks the same wherever it shows, so the project page draws the same chip.
+ */
+export const BillChip = ({ billable }: { billable: boolean }) => (
+  <Chip mono={true} tone={billable ? 'green' : 'neutral'}>
+    {'$'}
+  </Chip>
+);
 
 interface BillCellProps {
-  entry: Entry;
-  ui: UiActions;
+  row: Row;
+  sheet: Timesheet;
   reg: RegisterCell;
   nav: NavigateCell;
 }
 
-// SB-011/SB-022: only an admin owns the billable flag, and employees have no bill
-// column at all (EntryRow renders this cell for admins only).
-//
-// SDD-004: ONE SYMBOL AT TWO TONES, not two words. The column used to read `bill` / `nb`, and `nb`
-// was worse than terse — `client/src/i18n.ts` uses `nb` for the Norwegian locale, so two letters
-// carried two meanings in one codebase. A single `$`, green when billable and dimmed when not,
-// makes the column read as one thing. (Tone and tint only; both weights are `font-weight: 400`.
-// Colour-carrying-state is the design system's own grammar — see `ds/README.md` on colored dots.)
-//
-// AN ENTRY'S BILLABILITY HAS ONE SPELLING WHEREVER IT APPEARS, so `ProjectPage` renders the same
-// chip over the same field. What this did NOT retire is `nb` in `ProjectsSection`'s SegToggle:
-// that control sets a PROJECT's default billability, not an entry's state, and a two-option
-// labelled toggle in a settings form is a place where words beat a symbol.
-//
-export function BillCell({ entry, ui, reg, nav }: BillCellProps) {
-  const chip = (
-    <Chip mono={true} tone={entry.billable ? 'green' : 'neutral'}>
-      {'$'}
-    </Chip>
-  );
+/** Admins only (SB-022). Hours are billable when the person has a rate that day, unless an admin
+ *  says otherwise here (DD-034). Only an entry has it, so a timer and a draft show nothing. */
+export function BillCell({ row, sheet, reg, nav }: BillCellProps) {
+  if (row.billable === undefined) return <span></span>;
   return (
     <button
-      ref={reg(entry.id, 3)}
-      onClick={() => ui.update(entry.id, { billable: !entry.billable })}
+      ref={reg(row.key, 3)}
+      aria-label={MK.t('billable')}
+      aria-pressed={row.billable}
+      onClick={() => void sheet.change(row, { billable: !row.billable }).catch(() => {})}
       onKeyDown={(ev) => {
         if (ev.key === 'ArrowDown') {
           ev.preventDefault();
-          nav(entry.id, 3, 'down');
+          nav(row.key, 3, 'down');
         } else if (ev.key === 'ArrowUp') {
           ev.preventDefault();
-          nav(entry.id, 3, 'up');
+          nav(row.key, 3, 'up');
         } else if (ev.key === 'ArrowLeft') {
           ev.preventDefault();
-          nav(entry.id, 3, 'left');
+          nav(row.key, 3, 'left');
         }
       }}
       // A bare button around the chip; it keeps Bob's :focus-visible ring.
       className="cursor-pointer border-none bg-transparent px-1.5 py-1 text-left"
     >
-      {chip}
+      <BillChip billable={row.billable} />
     </button>
   );
 }
