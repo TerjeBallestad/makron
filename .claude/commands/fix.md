@@ -39,9 +39,9 @@ Surgical edits, minimal scope. No refactoring of surrounding code, no improvemen
 
 Load the `judge-ladder` skill and run the cheapest rung that actually validates the change:
 
-1. **build**: `npm run build` + `node --check` on touched server/shared files.
-2. **unit**: `npm test` once the vitest suite exists; until then targeted `node -e` scripts over `shared/core.js`. New tests get red-green verification (break production, watch it fail, restore, stamp `## Verified red-green: YYYY-MM-DD`). Never weaken an assertion — skip + `pm create issue` instead.
-3. **api**: both dev servers up (`npm run dev`), curl with a cookie jar. Role-touching changes REQUIRE an employee-session check (403s, null rates), not just an admin one.
+1. **build**: `npm run typecheck` and `npm run build` for the client, `dotnet build server-dotnet` for the server.
+2. **unit**: `npm test` for the client's logic. New tests get red-green verification (break production, watch it fail, restore, stamp `## Verified red-green: YYYY-MM-DD`). Never weaken an assertion — skip + `pm create issue` instead.
+3. **api**: `cd server-dotnet && dotnet test`. It needs Docker. Role-touching changes REQUIRE an employee-session check (403s, null rates), not just an admin one.
 4. **browser**: user-visible changes get clicked through on localhost:5173 and screenshotted (crop to the region).
 
 **Iteration cap: 3 fix-verify cycles.** Still failing → do not claim fixed; flag it (Step 6).

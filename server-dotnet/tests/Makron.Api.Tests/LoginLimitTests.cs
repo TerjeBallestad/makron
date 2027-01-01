@@ -21,14 +21,13 @@ public class LoginLimitTests(MakronFactory factory) : IClassFixture<MakronFactor
     private WebApplicationFactory<Program> Server(
         int perAccount = 100,
         int perAddress = 100,
-        bool behindProxy = false
+        int proxies = 0
     ) =>
         factory.WithWebHostBuilder(b =>
         {
             b.UseSetting("LoginLimits:PerAccount", perAccount.ToString());
             b.UseSetting("LoginLimits:PerAddress", perAddress.ToString());
-            // What ASPNETCORE_FORWARDEDHEADERS_ENABLED=true sets in the container.
-            b.UseSetting("ForwardedHeaders_Enabled", behindProxy ? "true" : "false");
+            b.UseSetting("Proxies", proxies.ToString());
             b.ConfigureTestServices(s => s.AddSingleton<PasswordHasher<User>>(_hasher));
         });
 
@@ -107,7 +106,7 @@ public class LoginLimitTests(MakronFactory factory) : IClassFixture<MakronFactor
     [Fact]
     public async Task One_address_cannot_try_one_password_on_many_people()
     {
-        using var server = Server(perAccount: 1, perAddress: 2, behindProxy: true);
+        using var server = Server(perAccount: 1, perAddress: 2, proxies: 1);
         var http = server.CreateClient();
         await Login(http, "one@turtle.test", Wrong, "203.0.113.7");
         await Login(http, "two@turtle.test", Wrong, "203.0.113.7");
@@ -134,10 +133,44 @@ public class LoginLimitTests(MakronFactory factory) : IClassFixture<MakronFactor
     [InlineData("1.1.1.1, 203.0.113.7", "2.2.2.2, 203.0.113.7", HttpStatusCode.TooManyRequests)]
     public async Task What_counts_as_one_address(string first, string second, HttpStatusCode answer)
     {
-        using var server = Server(perAddress: 1, behindProxy: true);
+        using var server = Server(perAddress: 1, proxies: 1);
         var http = server.CreateClient();
         await Login(http, "one@turtle.test", Wrong, first);
         Assert.Equal(answer, await Status(Login(http, "two@turtle.test", Wrong, second)));
+    }
+
+    [Theory]
+    // The visitor, then the first proxy as the second one saw it.
+    [InlineData("203.0.113.7, 10.0.0.1", "203.0.113.8, 10.0.0.1", HttpStatusCode.Unauthorized)]
+    [InlineData("203.0.113.7, 10.0.0.1", "203.0.113.7, 10.0.0.2", HttpStatusCode.TooManyRequests)]
+    [InlineData(
+        "1.1.1.1, 203.0.113.7, 10.0.0.1",
+        "2.2.2.2, 203.0.113.7, 10.0.0.1",
+        HttpStatusCode.TooManyRequests
+    )]
+    public async Task Behind_two_proxies(string first, string second, HttpStatusCode answer)
+    {
+        using var server = Server(perAddress: 1, proxies: 2);
+        var http = server.CreateClient();
+        await Login(http, "one@turtle.test", Wrong, first);
+        Assert.Equal(answer, await Status(Login(http, "two@turtle.test", Wrong, second)));
+    }
+
+    [Theory]
+    [InlineData(1, true)]
+    // Without a proxy, anybody can write the header.
+    [InlineData(0, false)]
+    public async Task The_cookie_is_for_https_only_when_the_proxy_got_https(int proxies, bool secure)
+    {
+        using var server = Server(proxies: proxies);
+        var request = new HttpRequestMessage(HttpMethod.Post, "/api/login")
+        {
+            Content = JsonContent.Create(new { email = Ada, password = MakronFactory.Password }),
+            Headers = { { "X-Forwarded-Proto", "https" } },
+        };
+        var res = await server.CreateClient().SendAsync(request);
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        Assert.Equal(secure, res.Headers.GetValues("Set-Cookie").Single().Contains("; secure"));
     }
 
     [Fact]

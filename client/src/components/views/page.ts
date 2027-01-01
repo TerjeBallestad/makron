@@ -18,10 +18,10 @@ export const errLine = 'mb-3 text-body text-danger';
 
 /** A table: a box of grid rows with a card's shadow edge and radius, and no border (DD-039). Its
  *  rows keep their border-subtle lines. Each row sets its own column tracks. */
-export const table = 'overflow-hidden rounded-sm bg-card-dim shadow-card';
+export const table = 'surface-card overflow-hidden rounded-sm shadow-card';
 export const headRow = 'grid border-b border-subtle';
 export const bodyRow = 'grid items-center border-b border-subtle';
-export const totalRow = 'grid bg-card';
+export const totalRow = 'grid bg-floating';
 /** A column head. */
 export const th = 'px-3 py-2 text-label text-muted';
 /** A table cell's box. The cell adds its text style and colour. */

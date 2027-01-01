@@ -6,8 +6,7 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {
     port: 5173,
-    proxy: { '/api': 'http://localhost:3001' },
-    fs: { allow: ['..'] }, // shared/ lives one level up
+    proxy: { '/api': 'http://localhost:5044' },
   },
   build: { target: 'es2022' },
 });

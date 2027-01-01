@@ -35,7 +35,6 @@ describe('Bob 1.0 tokens', () => {
     const sources = [
       ...files(join(ROOT, 'client', 'src'), ['.css', '.ts', '.tsx']),
       join(ROOT, 'client', 'index.html'),
-      join(ROOT, 'shared', 'core.js'),
     ];
     const known = new Set([...declared(files(BOB_TOKENS, ['.css'])), ...declared(sources)]);
     expect(known.has('--text-primary'), 'Bob 1.0 tokens not found: is @terjeballestad/bob 1.x installed?').toBe(true);

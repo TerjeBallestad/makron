@@ -40,7 +40,7 @@ From the current conversation: **what happened** (symptom/observation), **where*
 
 If `--priority` given, use it. Otherwise infer:
 - Data loss, wrong billing math, or role/permission leak (rates visible to employees) → **critical**
-- Reliability of sync/mirror/auth, migration debt, missing tests → **robustness**
+- Reliability of saving/auth, migration debt, missing tests → **robustness**
 - New capability → **feature**
 - Nice-to-have → **polish**
 
@@ -50,7 +50,7 @@ If `--priority` given, use it. Otherwise infer:
 pm create <issue|decision|concern|gap> "<title>" \
   --priority <priority> \
   --body "<description with evidence and handoff context>" \
-  --files client/src/app.js,server/src/index.js
+  --files client/src/rows.ts,server-dotnet/src/Makron.Api/Entries/EntryRoutes.cs
 ```
 
 Print the new ID. Then return to what you were doing — filing is a side quest, never a context switch.

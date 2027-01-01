@@ -16,7 +16,7 @@
 //   put back before `text-body` fails the family test with that file and string. The rule did not
 //   exist before: OFF_STYLE lists weights, not families, so `font-sans` next to a style passed.
 //   cells.ts textCell with `font-sans` put back still passes here (the style comes from another
-//   string, through clsx); tests-browser/bob-text-styles.test.js catches that one in the DOM.
+//   string, through clsx); tests-browser/every-view.test.js catches that one in the DOM.
 //   STYLE gains text-figure (Bob 1.4): page.ts `figure` as `font-mono text-figure text-caption`
 //   fails the two-styles test.
 import { describe, it, expect } from 'vitest';
@@ -78,7 +78,7 @@ describe('Bob 1.2 text styles', () => {
 
   it('no class string holds two text styles', () => {
     // One string literal at a time. Constants that clsx joins are separate strings, so this does
-    // not see a style in each of two; the DOM scan in tests-browser/bob-text-styles.test.js does.
+    // not see a style in each of two; the DOM scan in tests-browser/every-view.test.js does.
     const found = sources.flatMap((path) =>
       literals(path)
         .filter((literal) => (literal.match(STYLE) ?? []).length > 1)

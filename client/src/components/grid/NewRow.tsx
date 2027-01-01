@@ -1,41 +1,38 @@
 import React from 'react';
-import TT from '../../i18n';
+import MK from '../../i18n';
+import { parseTime } from '../../rows';
+import type { Timesheet } from '../../timesheet';
+import type { RegisterCell, NavigateCell } from '../../types';
 import { gridRow, timeCell } from './cells';
-import type { UiActions, RegisterCell, NavigateCell } from '../../types';
 
 interface NewRowProps {
   date: string;
-  ui: UiActions;
+  sheet: Timesheet;
   reg: RegisterCell;
   nav: NavigateCell;
   focusLater: (key: string) => void;
   empty: boolean;
-  admin: boolean;
 }
 
-export function NewRow({ date, ui, reg, nav, focusLater, empty }: NewRowProps) {
+export function NewRow({ date, sheet, reg, nav, focusLater, empty }: NewRowProps) {
   const [draft, setDraft] = React.useState('');
   const [err, setErr] = React.useState(false);
   const commit = () => {
-    if (!draft.trim()) return false;
-    const parsed = TT.parseTimeCell(draft);
-    if (!parsed) {
-      setErr(true);
-      return false;
-    }
-    const id = ui.add(date, parsed);
+    if (!draft.trim()) return;
+    const time = parseTime(draft);
+    if (!time) return setErr(true);
     setDraft('');
     setErr(false);
-    focusLater(id + ':1');
-    return true;
+    focusLater(sheet.add(date, time) + ':1');
   };
   return (
     <div className={gridRow}>
       <input
         ref={reg('new', 0)}
+        aria-label={MK.t('New row')}
         value={draft}
         spellCheck={false}
-        placeholder={empty ? '12:00-13:00 · 5h…' : TT.t('+ add')}
+        placeholder={empty ? '12:00-13:00 · 5h…' : MK.t('+ add')}
         onChange={(ev) => {
           setDraft(ev.target.value);
           setErr(false);
@@ -54,13 +51,11 @@ export function NewRow({ date, ui, reg, nav, focusLater, empty }: NewRowProps) {
             nav('new', 0, 'up');
           }
         }}
-        onBlur={() => {
-          if (draft.trim()) commit();
-        }}
+        onBlur={commit}
         className={timeCell(err, 'text-primary')}
       />
       <span className="col-start-2 -col-end-1 px-2.25 text-caption text-muted">
-        {err ? TT.t('unrecognized — try 12:00-13:00, 12:30→ or 1h30m') : ''}
+        {err ? MK.t('unrecognized — try 12:00-13:00, 12:30→ or 1h30m') : ''}
       </span>
     </div>
   );

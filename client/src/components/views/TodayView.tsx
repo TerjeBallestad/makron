@@ -1,35 +1,33 @@
 import React from 'react';
-import TT from '../../i18n';
+import MK from '../../i18n';
 import { Chip } from '@terjeballestad/bob';
 import { clsx } from 'clsx';
+import type { OwnRows } from '../../rows';
+import { useTick, useTimesheet } from '../../timesheet';
 import { TimeGrid } from '../grid/TimeGrid';
 import { GridFooter } from '../grid/GridFooter';
 import { SyntaxHint } from '../grid/SyntaxHint';
-import { entriesOn } from './viewUtils';
 import { headerRow, page, pageTitle, subtle } from './page';
-import type { AppState } from '../../../../shared/types';
-import type { UiActions } from '../../types';
 
-interface ViewProps {
-  state: AppState;
-  ui: UiActions;
-}
-
-export function TodayView({ state, ui }: ViewProps) {
-  const date = TT.todayStr();
-  const entries = entriesOn(state, date);
-  const weekInfo = TT.isoWeek(date);
+export function TodayView({ own, admin }: { own: OwnRows; admin: boolean }) {
+  useTick();
+  const date = MK.todayStr();
+  const sheet = useTimesheet(own, date, date);
   return (
     <div className={page}>
       <div className={clsx(headerRow, 'items-baseline')}>
-        <h1 className={pageTitle}>{TT.t('Today')}</h1>
-        <span className={subtle}>{TT.fmtDayLong(date)}</span>
+        <h1 className={pageTitle}>{MK.t('Today')}</h1>
+        <span className={subtle}>{MK.fmtDayLong(date)}</span>
         <Chip mono={true} className="ml-auto">
-          {TT.t('week') + ' ' + weekInfo.week}
+          {MK.t('week') + ' ' + MK.isoWeek(date).week}
         </Chip>
       </div>
-      <TimeGrid date={date} entries={entries} state={state} ui={ui} />
-      <GridFooter entries={entries} state={state} />
+      {sheet.loaded && (
+        <>
+          <TimeGrid key={date} date={date} sheet={sheet} admin={admin} />
+          <GridFooter rows={sheet.rows} admin={admin} />
+        </>
+      )}
       <SyntaxHint />
     </div>
   );

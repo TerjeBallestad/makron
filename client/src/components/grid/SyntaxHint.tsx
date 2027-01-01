@@ -1,5 +1,5 @@
 import React from 'react';
-import TT from '../../i18n';
+import MK from '../../i18n';
 import { Kbd } from '@terjeballestad/bob';
 
 export function SyntaxHint() {
@@ -12,18 +12,18 @@ export function SyntaxHint() {
   );
   return (
     <div className="mt-3.5 text-note text-muted">
-      {TT.t('time formats — ')}
+      {MK.t('time formats — ')}
       {k('12:00-13:00')}
-      {' ' + TT.t('range') + ' · '}
+      {' ' + MK.t('range') + ' · '}
       {k('12:30→')}
-      {' ' + TT.t('running timer') + ' · '}
+      {' ' + MK.t('running timer') + ' · '}
       {k('5h')} {k('1h30m')} {k('45m')}
-      {' ' + TT.t('duration.') + ' '}
-      {TT.t('Overnight ranges roll to the next day. ')}
+      {' ' + MK.t('duration.') + ' '}
+      {MK.t('Overnight ranges roll to the next day. ')}
       <Kbd>Enter</Kbd>
-      {' ' + TT.t('adds') + ' · '}
+      {' ' + MK.t('adds') + ' · '}
       <Kbd>⌫</Kbd>
-      {' ' + TT.t('on empty deletes.')}
+      {' ' + MK.t('on empty deletes.')}
     </div>
   );
 }

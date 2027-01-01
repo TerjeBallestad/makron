@@ -94,7 +94,7 @@ public static class MemberRoutes
         }
         catch (DbUpdateException ex) when (ex.IsUniqueViolation())
         {
-            return Results.Conflict();
+            return Answers.Conflict("This person is already in the company");
         }
         return Results.Created(
             $"/api/members/{member.Id}",

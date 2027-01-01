@@ -8,3 +8,5 @@ tests
 tests-browser
 .husky
 server/data
+**/bin
+**/obj

@@ -30,7 +30,7 @@ The goal is **genuine shared understanding** — the agent's mental model of the
 
 Most questions you're tempted to ask are **already answered somewhere**. Before the first question, mine all three sources:
 
-1. **The code** — read the files this idea touches and recent commits (`git log`). Key seams: `shared/core.js` (data model + markdown format), `server/src/index.js` (roles/API), `client/src/app.js` (sync). If a question can be answered by reading code, read the code instead.
+1. **The code** — read the files this idea touches and recent commits (`git log`). Key seams: `client/src/core.ts` (time parsing, dates), `server-dotnet/src/Makron.Api` (the routes and the role rules, one folder for each subject), `client/src/server.ts` (the client's calls and cache). If a question can be answered by reading code, read the code instead.
 2. **The PM dashboard** — `pm project`, `pm list`, `pm get <ID>`. The source of truth for what's already decided and in-flight; avoid duplicating it.
 3. **Claude memories** — recalled memories already in context (stack decisions, company-pitch intent, past feedback). Check before asking about design intent or prior choices.
 
