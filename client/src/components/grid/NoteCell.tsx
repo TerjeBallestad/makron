@@ -1,56 +1,53 @@
 import React from 'react';
+import MK from '../../i18n';
+import type { Row } from '../../rows';
+import type { Timesheet } from '../../timesheet';
+import type { RegisterCell, NavigateCell } from '../../types';
+import { useDraft } from '../useDraft';
 import { caretAtStart, caretAtEnd } from './gridUtils';
 import { textCell } from './cells';
-import type { Entry } from '../../../../shared/types';
-import type { UiActions, RegisterCell, NavigateCell } from '../../types';
 
 interface NoteCellProps {
-  entry: Entry;
-  ui: UiActions;
+  row: Row;
+  sheet: Timesheet;
   reg: RegisterCell;
   nav: NavigateCell;
 }
 
-export function NoteCell({ entry, ui, reg, nav }: NoteCellProps) {
-  const [draft, setDraft] = React.useState<string | null>(null);
+export function NoteCell({ row, sheet, reg, nav }: NoteCellProps) {
+  const draft = useDraft(row.note, (note) => sheet.change(row, { note }));
+  const cancelled = React.useRef(false);
   return (
     <input
-      ref={reg(entry.id, 2)}
+      ref={reg(row.key, 2)}
+      aria-label={MK.t('note')}
       spellCheck={false}
-      value={draft != null ? draft : entry.note || ''}
-      placeholder=""
-      onChange={(ev) => setDraft(ev.target.value)}
+      value={draft.text}
+      onChange={(ev) => draft.type(ev.target.value)}
+      // Leaving the cell saves it, whichever key or click it was.
       onBlur={() => {
-        if (draft != null && draft !== entry.note) ui.update(entry.id, { note: draft });
-        setDraft(null);
+        if (cancelled.current) draft.drop();
+        else void draft.commit();
+        cancelled.current = false;
       }}
       onKeyDown={(ev) => {
-        const commit = () => {
-          if (draft != null && draft !== entry.note) ui.update(entry.id, { note: draft });
-          setDraft(null);
-        };
         if (ev.key === 'Enter') {
-          commit();
-          nav(entry.id, 2, 'down');
+          nav(row.key, 2, 'down');
         } else if (ev.key === 'Escape') {
-          setDraft(null);
+          cancelled.current = true;
           ev.currentTarget.blur();
         } else if (ev.key === 'ArrowDown') {
           ev.preventDefault();
-          commit();
-          nav(entry.id, 2, 'down');
+          nav(row.key, 2, 'down');
         } else if (ev.key === 'ArrowUp') {
           ev.preventDefault();
-          commit();
-          nav(entry.id, 2, 'up');
+          nav(row.key, 2, 'up');
         } else if (ev.key === 'ArrowLeft' && caretAtStart(ev.currentTarget)) {
           ev.preventDefault();
-          commit();
-          nav(entry.id, 2, 'left');
+          nav(row.key, 2, 'left');
         } else if (ev.key === 'ArrowRight' && caretAtEnd(ev.currentTarget)) {
           ev.preventDefault();
-          commit();
-          nav(entry.id, 2, 'right');
+          nav(row.key, 2, 'right');
         }
       }}
       className={textCell('text-body text-secondary')}

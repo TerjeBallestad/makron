@@ -61,13 +61,13 @@ const lineOf = (text, index) => text.slice(text.lastIndexOf('\n', index) + 1, te
 const TITLE_PROP = new Set(['Modal', 'TopBar']);
 /** The native titles kept on purpose: file, element and the attribute as written. */
 const KEPT = [
-  "client/src/components/grid/EntryRow.tsx: span title={TT.t('edited by admin')}",
+  "client/src/components/grid/EntryRow.tsx: span title={MK.t('edited by admin')}",
   "client/src/components/views/ReviewView.tsx: span title={TT.t('edited by admin')}",
 ];
 /** `title` properties that never reach an element's attribute: file and line. */
 const NOT_THE_ATTRIBUTE = [
   // TopBar's heading prop: its type and its parameter.
-  'client/src/components/TopBar.tsx: export function TopBar({ title }: { title: string }) {',
+  'client/src/components/TopBar.tsx: export function TopBar({ title, own }: { title: string; own: OwnRows }) {',
   // Bob's toast takes a title as its heading.
   'client/src/toast.ts: toastManager.add({ title: msg });',
 ];

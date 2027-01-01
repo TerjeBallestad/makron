@@ -11,6 +11,17 @@ export type Member = Schemas['MemberDto'];
 export type Assignment = Schemas['AssignmentDto'];
 export type Template = Schemas['TemplateDto'];
 export type Role = Schemas['Role'];
+export type Entry = Schemas['EntryDto'];
+export type Timer = Schemas['TimerDto'];
+export type Segment = Schemas['SegmentDto'];
+/** Minutes, or a start and an end. */
+export type EntryTime = Pick<Schemas['EditEntry'], 'minutes' | 'start' | 'end'>;
+/** A person's own hours over some days, with the running timer, whichever day it started. */
+export interface Sheet {
+  entries: Entry[];
+  segments: Segment[];
+  timer: Timer | null;
+}
 
 const http = createClient<paths>();
 
@@ -32,6 +43,7 @@ function reasonIn(body: unknown): string | undefined {
 /** The answer's body, or a ServerError. */
 async function answer<T>(call: Promise<{ data?: T; error?: unknown; response: Response }>): Promise<T> {
   const { data, error, response } = await call;
+  if (response.status === 404) throw new ServerError(404, 'This is not here any more');
   if (!response.ok) throw new ServerError(response.status, reasonIn(error));
   return data as T;
 }
@@ -110,6 +122,21 @@ export const templatesQuery = queryOptions({
   queryFn: () => answer(http.GET('/api/templates')),
 });
 
+/** One query, so a timer that became an entry never shows as both or as neither. */
+export const sheetQuery = (from: string, to: string) =>
+  queryOptions({
+    queryKey: ['sheet', from, to],
+    queryFn: async (): Promise<Sheet> => {
+      const range = { params: { query: { from, to } } };
+      const [entries, segments, { timer }] = await Promise.all([
+        answer(http.GET('/api/entries', range)),
+        answer(http.GET('/api/segments', range)),
+        answer(http.GET('/api/timer')),
+      ]);
+      return { entries, segments, timer };
+    },
+  });
+
 export async function login(email: string, password: string) {
   await answer(http.POST('/api/login', { body: { email, password } }));
   await queries.fetchQuery(meQuery);
@@ -167,3 +194,17 @@ export const createTemplate = (body: Schemas['SaveTemplate']) => answer(http.POS
 export const saveTemplate = (id: string, body: Schemas['SaveTemplate']) =>
   answer(http.PUT('/api/templates/{id}', { ...byId(id), body }));
 export const deleteTemplate = (id: string) => answer(http.DELETE('/api/templates/{id}', byId(id)));
+
+export const createEntry = (body: Schemas['NewEntry']) => answer(http.POST('/api/entries', { body }));
+export const editEntry = (id: string, body: Schemas['EditEntry']) =>
+  answer(http.PATCH('/api/entries/{id}', { ...byId(id), body }));
+export const deleteEntry = (id: string) => answer(http.DELETE('/api/entries/{id}', byId(id)));
+
+export const startTimer = (body: Schemas['StartTimer']) => answer(http.POST('/api/timer', { body }));
+export const editTimer = (body: Schemas['EditTimer']) => answer(http.PATCH('/api/timer', { body }));
+export const stopTimer = (stoppedAt?: string) => answer(http.POST('/api/timer/stop', { body: { stoppedAt } }));
+export const discardTimer = () => answer(http.DELETE('/api/timer'));
+
+const byStart = (start: string) => ({ params: { path: { start } } });
+export const submitSegment = (start: string) => answer(http.POST('/api/segments/{start}/submit', byStart(start)));
+export const withdrawSegment = (start: string) => answer(http.POST('/api/segments/{start}/withdraw', byStart(start)));

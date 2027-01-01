@@ -1,40 +1,28 @@
 import React from 'react';
-import TT from '../../i18n';
-import { isAdmin } from '../../roles';
-import type { AppState, Entry } from '../../../../shared/types';
+import MK from '../../i18n';
+import type { Row } from '../../rows';
+import { sumMinutes } from '../../timesheet';
 
-interface GridFooterProps {
-  entries: Entry[];
-  state: AppState;
-}
-
-export function GridFooter({ entries, state }: GridFooterProps) {
-  const admin = isAdmin(state);
-  const total = entries.reduce((sum, entry) => sum + TT.entryMinutes(entry), 0);
-  // SDD-002 ruling 8: committed entries contribute their frozen money; uncommitted ones
-  // fall back to live, so this footer stays a correct working total either way.
-  const billed = entries.reduce((sum, entry) => sum + TT.effectiveBillMinutes(state, entry), 0);
-  const amount = entries.reduce((sum, entry) => sum + TT.effectiveAmount(state, entry), 0);
+/** What the rows add up to. Only an admin sees what is billable and the money (DD-034). */
+export function GridFooter({ rows, admin }: { rows: Row[]; admin: boolean }) {
+  const amount = rows.reduce((sum, row) => sum + (row.amount ?? 0), 0);
+  const hours = (some: Row[]) => MK.fmtHours(sumMinutes(some)) + MK.t('h');
   return (
-    <div className="flex gap-4.5 px-2.25 pt-2 font-mono text-tiny text-muted">
+    <div className="flex gap-4.5 px-2.25 pt-2 font-mono text-tiny text-muted" data-tt="grid-footer">
       <span>
-        {TT.t('count') + ' '}
-        <span className="text-secondary">{entries.length}</span>
+        {MK.t('count') + ' '}
+        <span className="text-secondary">{rows.length}</span>
       </span>
-      <span className="ml-auto">
-        {TT.t('billable') + ' '}
-        <span className="text-secondary">
-          {TT.fmtHours(billed)}
-          {TT.t('h')}
+      {admin && (
+        <span className="ml-auto">
+          {MK.t('billable') + ' '}
+          <span className="text-secondary">{hours(rows.filter((row) => row.billable))}</span>
+          {' · ' + MK.fmtMoney(amount)}
         </span>
-        {admin ? ' · ' + TT.fmtMoney(amount, state.settings.currency) : ''}
-      </span>
-      <span>
-        {TT.t('sum') + ' '}
-        <span className="text-id text-primary">
-          {TT.fmtHours(total)}
-          {TT.t('h')}
-        </span>
+      )}
+      <span className={admin ? undefined : 'ml-auto'}>
+        {MK.t('sum') + ' '}
+        <span className="text-id text-primary">{hours(rows)}</span>
       </span>
     </div>
   );

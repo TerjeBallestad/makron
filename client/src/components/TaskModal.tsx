@@ -3,7 +3,7 @@ import MK from '../i18n';
 import { Button, Modal, FormRow, Input } from '@terjeballestad/bob';
 import { messageOf, useSave } from '../save';
 import { createTemplate } from '../server';
-import type { Project } from '../server';
+import type { Project, Template } from '../server';
 import { OptionSelect } from './OptionSelect';
 
 /** What the person can log hours on: "no project" and the projects they are on. */
@@ -19,18 +19,27 @@ export const workOptions = (projects: Project[]) => [
 interface TaskModalProps {
   name: string;
   projects: Project[];
+  onCreated?: (template: Template) => void;
   onClose: () => void;
 }
 
 /** Makes one of the person's own task templates. */
-export function TaskModal({ name: initial, projects, onClose }: TaskModalProps) {
+export function TaskModal({ name: initial, projects, onCreated, onClose }: TaskModalProps) {
   const options = workOptions(projects);
   const [name, setName] = React.useState(initial);
   const [assignmentId, setAssignmentId] = React.useState((options[1] ?? options[0]).value);
   const create = useSave(createTemplate, { quiet: true });
   const save = () => {
     if (name.trim() && !create.isPending)
-      create.mutate({ label: name, assignmentId: assignmentId || null }, { onSuccess: onClose });
+      create.mutate(
+        { label: name, assignmentId: assignmentId || null },
+        {
+          onSuccess: (template) => {
+            onCreated?.(template);
+            onClose();
+          },
+        },
+      );
   };
   return (
     <Modal
