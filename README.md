@@ -63,9 +63,27 @@ As environment variables, with `__` where the name has a colon.
 | `ConnectionStrings:makron`  | required | the Postgres database. Development has the one in compose.yaml |
 | `KeyCertificate:Path`       | required | a PKCS #12 file that protects the session keys                 |
 | `KeyCertificate:Password`   | none     | its password                                                   |
+| `Proxies`                   | `0`      | how many proxies a visit passes before the server              |
 | `LoginLimits:WindowMinutes` | `15`     | how long password attempts are counted                         |
 | `LoginLimits:PerAccount`    | `10`     | attempts for one email address in that time                    |
 | `LoginLimits:PerAddress`    | `100`    | attempts from one network address in that time                 |
+
+### Production
+
+One image holds the server and the built client, on port 8080. CI publishes it from main as
+`ghcr.io/terjeballestad/makron:<commit>`. It needs the required settings above, and `/api/health`
+answers 200 while the database does.
+
+Set `Proxies` to the exact number. With too few, every visitor counts as one address in the login
+limits. With too many, a visitor can choose their own address. Each proxy must pass on
+`X-Forwarded-For` and `X-Forwarded-Proto` from the one before it, and the server must be reachable
+only through them.
+
+The first login is made inside the running container:
+
+```sh
+dotnet Makron.Api.dll create-admin --company "Turtle AS" --email you@example.com --name You
+```
 
 ## Tests
 
@@ -73,6 +91,9 @@ As environment variables, with `__` where the name has a colon.
 npm test               # the client's logic
 npm run test:browser   # the built client on the real server, in Chromium. Needs Docker
 cd server-dotnet && dotnet test   # the server on a real Postgres. Needs Docker
+
+# The image, started as in production (from the root folder)
+docker build -t makron . && tools/check-image.sh makron
 ```
 
 ## Known limitations

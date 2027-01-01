@@ -136,11 +136,12 @@ describe('a server in trouble', () => {
     const page = await openPage(app);
     await signIn(page);
     await signOut(page).waitFor();
-    await app.stopServer();
+    // The client loads and its first question gets no answer.
+    await page.route('**/api/**', (route) => route.abort());
     await page.reload();
     await page.getByText('Cannot reach the server').waitFor();
     expect(await signInButton(page).count()).toBe(0);
-    await app.startServer();
+    await page.unroute('**/api/**');
     await signOut(page).waitFor({ timeout: 30000 });
   }, 120000);
 });
