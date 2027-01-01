@@ -1,16 +1,17 @@
 import React from 'react';
-import TT, { head } from '../../i18n';
+import { useQuery } from '@tanstack/react-query';
+import MK, { head } from '../../i18n';
 import { SegToggle, ProgressBar } from '@terjeballestad/bob';
-import { api } from '../../api';
-import { isAdmin } from '../../roles';
-import type { AppState, Entry, TeamReportRow } from '../../../../shared/types';
-import type { UiActions } from '../../types';
 import { clsx } from 'clsx';
-import { projectText } from '../../projectColor';
+import { firstDay, lastDay, thisMonth } from '../../months';
+import { projectClass, projectColor } from '../../projectColor';
+import { messageOf } from '../../save';
+import { projectsQuery, reportQuery } from '../../server';
+import type { ReportRow } from '../../server';
 import {
   bodyRow,
   cell,
-  code as codeClass,
+  code,
   empty,
   errLine,
   figure,
@@ -24,160 +25,76 @@ import {
   totalRow,
 } from './page';
 
-function periodFilter(state: AppState, period: string): (entry: Entry) => boolean {
-  const today = TT.todayStr();
+/** The period's days. Everything has no bounds. */
+function rangeOf(period: string): { from?: string; to?: string } {
   if (period === 'week') {
-    const days = TT.weekDates(today);
-    return (entry) => days.includes(entry.date);
-  }
-  if (period === 'month') {
-    const month = today.slice(0, 7);
-    return (entry) => entry.date.startsWith(month);
-  }
-  return () => true;
-}
-// The same period as an inclusive range for the server — kept next to periodFilter
-// so the two readings of a period cannot drift apart.
-function periodRange(period: string): { from?: string; to?: string } {
-  const today = TT.todayStr();
-  if (period === 'week') {
-    const days = TT.weekDates(today);
+    const days = MK.weekDates(MK.todayStr());
     return { from: days[0], to: days[6] };
   }
-  if (period === 'month') {
-    const month = today.slice(0, 7);
-    return { from: month + '-01', to: month + '-31' };
-  }
+  if (period === 'month') return { from: firstDay(thisMonth()), to: lastDay(thisMonth()) };
   return {};
-}
-
-// Own entries in the shape the team endpoint returns, so one grouping path serves
-// both scopes. One row per entry — grouping sums them anyway.
-function ownRows(state: AppState, period: string): TeamReportRow[] {
-  return state.entries.filter(periodFilter(state, period)).map((entry) => {
-    const code = TT.entryProjectCode(state, entry);
-    const project = TT.projectOf(state, code);
-    return {
-      userId: state.user.id,
-      userName: state.user.name,
-      project: code,
-      clientId: project ? project.clientId : null,
-      min: TT.entryMinutes(entry),
-      // SDD-002 ruling 8: a committed month stays frozen against a rate renegotiation
-      // here too, matching the team report + invoice (same shared snapshot-preferring reader).
-      bill: TT.effectiveBillMinutes(state, entry),
-      amount: TT.effectiveAmount(state, entry),
-      entries: 1,
-    };
-  });
 }
 
 interface Group {
   key: string;
   label: string;
+  /** Set when the group is a project. */
+  code?: string;
   sub: string;
-  min: number;
-  bill: number;
-  amt: number;
-  n: number;
+  minutes: number;
+  billable: number;
+  amount: number;
 }
 
-function groupBy(state: AppState, rows: TeamReportRow[], by: string): Group[] {
+/** What a row counts towards. Ids, not names: two people or old projects can share a name. */
+function groupOf(row: ReportRow, by: string): Pick<Group, 'key' | 'label' | 'code' | 'sub'> {
+  if (by === 'person') return { key: row.memberId, label: row.memberName, sub: '' };
+  if (by === 'client') return { key: row.clientId ?? '', label: row.clientName ?? MK.t('no client'), sub: '' };
+  return { key: row.projectId, label: row.projectName, code: row.projectCode, sub: row.clientName ?? '' };
+}
+
+function groupBy(rows: ReportRow[], by: string): Group[] {
   const groups = new Map<string, Group>();
   for (const row of rows) {
-    const key = by === 'person' ? String(row.userId) : by === 'client' ? row.clientId || '—' : row.project || '—';
-    let group = groups.get(key);
-    if (!group) {
-      let label = key,
-        sub = '';
-      if (by === 'person') label = row.userName;
-      else if (by === 'client') {
-        const client = state.clients.find((candidate) => candidate.id === key);
-        label = client ? client.name : TT.t('no client');
-      } else {
-        const project = TT.projectOf(state, key);
-        if (project) {
-          label = project.name;
-          const client = TT.clientOf(state, project);
-          sub = client ? client.name : '';
-        } else label = TT.t('no project');
-      }
-      group = { key, label, sub, min: 0, bill: 0, amt: 0, n: 0 };
-      groups.set(key, group);
-    }
-    group.min += row.min;
-    group.bill += row.bill;
-    group.amt += row.amount;
-    group.n += row.entries;
+    const what = groupOf(row, by);
+    const group = groups.get(what.key) ?? { ...what, minutes: 0, billable: 0, amount: 0 };
+    groups.set(what.key, group);
+    group.minutes += row.minutes;
+    group.billable += row.billableMinutes ?? 0;
+    group.amount += row.amount ?? 0;
   }
-  return [...groups.values()].sort((a, b) => b.min - a.min);
+  return [...groups.values()].sort((a, b) => b.minutes - a.minutes);
 }
 
-interface ViewProps {
-  state: AppState;
-  ui: UiActions;
-}
-
-export function ReportsView({ state, ui }: ViewProps) {
-  const admin = isAdmin(state);
+export function ReportsView({ admin }: { admin: boolean }) {
   const [period, setPeriod] = React.useState('week');
   const [by, setBy] = React.useState('project');
-  // 'team' pulls the admin aggregate; 'me' stays entirely client-side on own entries.
   const [scope, setScope] = React.useState('me');
-  const [team, setTeam] = React.useState<TeamReportRow[] | null>(null);
-  const [teamError, setTeamError] = React.useState('');
-  const teamScope = admin && scope === 'team';
+  const { data, error } = useQuery(reportQuery(admin && scope === 'team' ? 'team' : 'own', rangeOf(period)));
+  const projects = useQuery(projectsQuery).data ?? [];
 
-  React.useEffect(() => {
-    if (!teamScope) {
-      setTeam(null);
-      setTeamError('');
-      return;
-    }
-    let cancelled = false;
-    setTeam(null);
-    setTeamError('');
-    api
-      .teamReport(periodRange(period))
-      .then((res) => {
-        if (!cancelled) setTeam(res.rows);
-      })
-      .catch((err) => {
-        if (!cancelled) {
-          setTeam([]);
-          setTeamError(err.message || 'could not load the team report');
-        }
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [teamScope, period]);
-
-  // employees see hours only — billed/amount columns need rates the server never sends them
+  // Only an admin sees what is billable and the money (DD-034).
   const cols = admin
-    ? 'grid-cols-[minmax(180px,1fr)_120px_70px_70px_110px]'
+    ? 'grid-cols-[minmax(180px,1fr)_120px_70px_90px_110px]'
     : 'grid-cols-[minmax(180px,1fr)_120px_70px]';
-  const loading = teamScope && team === null && !teamError;
-  const rows = groupBy(state, teamScope ? (team ?? []) : ownRows(state, period), by);
-  const maxMin = Math.max(1, ...rows.map((row) => row.min));
-  const totAmt = rows.reduce((sum, row) => sum + row.amt, 0),
-    totMin = rows.reduce((sum, row) => sum + row.min, 0),
-    totBill = rows.reduce((sum, row) => sum + row.bill, 0);
+  const rows = groupBy(data ?? [], by);
+  const longest = Math.max(1, ...rows.map((row) => row.minutes));
+  const sum = (what: 'minutes' | 'billable' | 'amount') => rows.reduce((total, row) => total + row[what], 0);
   const byOptions = [
-    { value: 'project', label: TT.t('by project') },
-    { value: 'client', label: TT.t('by client') },
+    { value: 'project', label: MK.t('by project') },
+    { value: 'client', label: MK.t('by client') },
   ];
-  if (admin) byOptions.push({ value: 'person', label: TT.t('by person') });
+  if (admin) byOptions.push({ value: 'person', label: MK.t('by person') });
   return (
     <div className={page}>
       <div className={clsx(headerRow, 'items-center')}>
-        <h1 className={pageTitle}>{TT.t('Reports')}</h1>
+        <h1 className={pageTitle}>{MK.t('Reports')}</h1>
         <span className="ml-auto flex flex-wrap justify-end gap-2">
           {admin && (
             <SegToggle
               options={[
-                { value: 'me', label: TT.t('me') },
-                { value: 'team', label: TT.t('team') },
+                { value: 'me', label: MK.t('me') },
+                { value: 'team', label: MK.t('team') },
               ]}
               value={scope}
               onChange={setScope}
@@ -186,71 +103,59 @@ export function ReportsView({ state, ui }: ViewProps) {
           <SegToggle options={byOptions} value={by} onChange={setBy} />
           <SegToggle
             options={[
-              { value: 'week', label: TT.t('this week') },
-              { value: 'month', label: TT.t('this month') },
-              { value: 'all', label: TT.t('all') },
+              { value: 'week', label: MK.t('this week') },
+              { value: 'month', label: MK.t('this month') },
+              { value: 'all', label: MK.t('all') },
             ]}
             value={period}
             onChange={setPeriod}
           />
         </span>
       </div>
-      {teamError && <div className={errLine}>{teamError}</div>}
+      {error && <div className={errLine}>{messageOf(error)}</div>}
       <div className={table}>
         <div className={clsx(headRow, cols)}>
           <span className={th}>{head(by)}</span>
           <span className={th}></span>
           <span className={clsx(th, 'text-right')}>{head('hours')}</span>
-          {admin && <span className={clsx(th, 'text-right')}>{head('billed')}</span>}
+          {admin && <span className={clsx(th, 'text-right')}>{head('billable')}</span>}
           {admin && <span className={clsx(th, 'text-right')}>{head('amount')}</span>}
         </div>
-        {loading && <div className={empty}>{TT.t('Loading…')}</div>}
-        {!loading && rows.length === 0 && <div className={empty}>{TT.t('Nothing tracked in this period.')}</div>}
-        {!loading &&
-          rows.map((row) => (
-            <div key={row.key} className={clsx(bodyRow, cols)}>
-              <span className={clsx(cell, 'flex min-w-0 items-baseline gap-2 text-body text-primary')}>
-                {by === 'project' && row.key !== '—' && (
-                  <span className={clsx(codeClass, projectText(state, row.key))}>{row.key}</span>
-                )}
-                <span className="truncate">{row.label}</span>
-                {row.sub && <span className="shrink-0 text-tiny text-muted">{row.sub}</span>}
-              </span>
-              <span className="px-3">
-                <ProgressBar
-                  value={row.min}
-                  max={maxMin}
-                  width={96}
-                  color={by === 'project' && row.key !== '—' ? TT.projColor(state, row.key) : 'var(--bg-accent)'}
-                />
-              </span>
-              <span className={clsx(cell, num, 'text-primary')}>{TT.fmtHours(row.min)}</span>
-              {admin && <span className={clsx(cell, num, 'text-secondary')}>{TT.fmtHours(row.bill)}</span>}
-              {admin && (
-                <span className={clsx(cell, num, 'text-primary')}>{TT.fmtMoney(row.amt, state.settings.currency)}</span>
-              )}
-            </div>
-          ))}
-        <div className={clsx(totalRow, cols)}>
-          <span className={clsx(cell, 'text-subhead text-primary')}>{TT.t('total')}</span>
-          <span></span>
-          <span className={clsx(cell, figure, 'text-primary')}>{TT.fmtHours(totMin)}</span>
-          {admin && <span className={clsx(cell, figure, 'text-secondary')}>{TT.fmtHours(totBill)}</span>}
-          {admin && (
-            <span className={clsx(cell, figure, 'text-primary')}>{TT.fmtMoney(totAmt, state.settings.currency)}</span>
-          )}
-        </div>
+        {!data && !error && <div className={empty}>{MK.t('Loading…')}</div>}
+        {data?.length === 0 && <div className={empty}>{MK.t('Nothing tracked in this period.')}</div>}
+        {rows.map((row) => (
+          <div key={row.key} className={clsx(bodyRow, cols)} data-tt="report-row">
+            <span className={clsx(cell, 'flex min-w-0 items-baseline gap-2 text-body text-primary')}>
+              {row.code && <span className={clsx(code, projectClass(projects, row.key))}>{row.code}</span>}
+              <span className="truncate">{row.label}</span>
+              {row.sub && <span className="shrink-0 text-tiny text-muted">{row.sub}</span>}
+            </span>
+            <span className="px-3">
+              <ProgressBar
+                value={row.minutes}
+                max={longest}
+                width={96}
+                color={row.code ? projectColor(projects, row.key) : 'var(--bg-accent)'}
+              />
+            </span>
+            <span className={clsx(cell, num, 'text-primary')}>{MK.fmtHours(row.minutes)}</span>
+            {admin && <span className={clsx(cell, num, 'text-secondary')}>{MK.fmtHours(row.billable)}</span>}
+            {admin && <span className={clsx(cell, num, 'text-primary')}>{MK.fmtMoney(row.amount)}</span>}
+          </div>
+        ))}
+        {data && (
+          <div className={clsx(totalRow, cols)} data-tt="report-total">
+            <span className={clsx(cell, 'text-subhead text-primary')}>{MK.t('total')}</span>
+            <span></span>
+            <span className={clsx(cell, figure, 'text-primary')}>{MK.fmtHours(sum('minutes'))}</span>
+            {admin && <span className={clsx(cell, figure, 'text-secondary')}>{MK.fmtHours(sum('billable'))}</span>}
+            {admin && <span className={clsx(cell, figure, 'text-primary')}>{MK.fmtMoney(sum('amount'))}</span>}
+          </div>
+        )}
       </div>
       {admin && (
         <div className="mt-2.5 text-caption text-muted">
-          {TT.t(
-            'billed = hours rounded up per entry to the client’s rounding · non-billable entries excluded from billed and amount.',
-          )}
-        </div>
-      )}
-      {teamScope && (
-        <div className="mt-1 text-caption text-muted">
-          {TT.t('team totals are aggregated on the server — individual entries stay private to each user.')}
+          {MK.t('The amount includes hours that are not approved yet. They follow the rates as they are now.')}
         </div>
       )}
     </div>

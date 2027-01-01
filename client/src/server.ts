@@ -14,6 +14,8 @@ export type Role = Schemas['Role'];
 export type Entry = Schemas['EntryDto'];
 export type Timer = Schemas['TimerDto'];
 export type Segment = Schemas['SegmentDto'];
+export type ReportRow = Schemas['ReportRow'];
+export type InvoiceBasis = Schemas['InvoiceBasis'];
 /** Minutes, or a start and an end. */
 export type EntryTime = Pick<Schemas['EditEntry'], 'minutes' | 'start' | 'end'>;
 /** A person's own hours over some days, with the running timer, whichever day it started. */
@@ -137,6 +139,47 @@ export const sheetQuery = (from: string, to: string) =>
     },
   });
 
+/** A person's entries over at most 366 days: one's own, or for an admin another member's. */
+export const entriesQuery = (from: string, to: string, memberId?: string) =>
+  queryOptions({
+    queryKey: ['entries', memberId, from, to],
+    queryFn: () => answer(http.GET('/api/entries', { params: { query: { from, to, memberId } } })),
+  });
+
+/** A member's segments over at most 366 days, for admins. */
+export const segmentsQuery = (memberId: string, from: string, to: string) =>
+  queryOptions({
+    queryKey: ['segments', memberId, from, to],
+    queryFn: () => answer(http.GET('/api/segments', { params: { query: { from, to, memberId } } })),
+  });
+
+/** What is submitted and not approved, the longest waiting first. For admins. */
+export const waitingQuery = queryOptions({
+  queryKey: ['waiting'],
+  queryFn: () => answer(http.GET('/api/segments/waiting')),
+});
+
+/** Hours summed per person and project: one's own, or for an admin everybody's. A bound that is
+ *  left out is open. */
+export const reportQuery = (scope: 'own' | 'team', range: { from?: string; to?: string } = {}) =>
+  queryOptions({
+    queryKey: ['report', scope, range],
+    queryFn: () =>
+      answer(
+        scope === 'team'
+          ? http.GET('/api/reports/team', { params: { query: range } })
+          : http.GET('/api/reports/own', { params: { query: range } }),
+      ),
+  });
+
+/** What to invoice a client for a month (yyyy-MM), for admins. */
+export const invoiceQuery = (clientId: string, month: string) =>
+  queryOptions({
+    queryKey: ['invoice-basis', clientId, month],
+    queryFn: () =>
+      answer(http.GET('/api/clients/{id}/invoice-basis', { params: { path: { id: clientId }, query: { month } } })),
+  });
+
 export async function login(email: string, password: string) {
   await answer(http.POST('/api/login', { body: { email, password } }));
   await queries.fetchQuery(meQuery);
@@ -208,3 +251,9 @@ export const discardTimer = () => answer(http.DELETE('/api/timer'));
 const byStart = (start: string) => ({ params: { path: { start } } });
 export const submitSegment = (start: string) => answer(http.POST('/api/segments/{start}/submit', byStart(start)));
 export const withdrawSegment = (start: string) => answer(http.POST('/api/segments/{start}/withdraw', byStart(start)));
+
+const ofMember = (memberId: string, start: string) => ({ params: { path: { memberId, start } } });
+export const approveSegment = (memberId: string, start: string) =>
+  answer(http.POST('/api/members/{memberId}/segments/{start}/approve', ofMember(memberId, start)));
+export const releaseSegment = (memberId: string, start: string) =>
+  answer(http.POST('/api/members/{memberId}/segments/{start}/release', ofMember(memberId, start)));

@@ -5,7 +5,7 @@ import { Box, CalendarDays, ChartColumn, ClipboardCheck, LogOut, ReceiptText, Se
 import { clsx } from 'clsx';
 import { projectClass } from '../projectColor';
 import { useIsMutating, useMutation, useQuery } from '@tanstack/react-query';
-import { chooseCompany, logout, projectsQuery } from '../server';
+import { chooseCompany, logout, projectsQuery, waitingQuery } from '../server';
 import type { Me } from '../server';
 import { messageOf } from '../save';
 import { toast } from '../toast';
@@ -23,6 +23,7 @@ export function Sidebar({ me, route, setRoute }: SidebarProps) {
   const projects = useQuery(projectsQuery);
   // The admin's list has the archived projects too, for Settings.
   const active = (projects.data ?? []).filter((project) => !project.archived);
+  const waiting = useQuery({ ...waitingQuery, enabled: admin }).data;
   const saving = useIsMutating() > 0;
   const offline = projects.isPaused || (projects.isFetching && projects.failureCount > 0);
   const onError = (err: Error) => toast(messageOf(err));
@@ -65,6 +66,7 @@ export function Sidebar({ me, route, setRoute }: SidebarProps) {
         {admin && (
           <NavRow
             label={MK.t('Review')}
+            count={waiting?.length || null}
             active={route.view === 'review'}
             onClick={() => setRoute({ view: 'review' })}
             icon={ClipboardCheck}
@@ -80,8 +82,8 @@ export function Sidebar({ me, route, setRoute }: SidebarProps) {
           <NavRow
             key={project.id}
             label={project.name}
-            active={route.view === 'project' && route.code === project.code}
-            onClick={() => setRoute({ view: 'project', code: project.code })}
+            active={route.view === 'project' && route.id === project.id}
+            onClick={() => setRoute({ view: 'project', id: project.id })}
             // A project's mark is its icon in the project's colour, as a kind icon carries its kind's
             // colour (DD-042). Every other nav icon takes the label's colour.
             icon={<Icon icon={Box} size="md" className={projectClass(projects.data ?? [], project.id)} />}

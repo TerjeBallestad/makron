@@ -7,16 +7,9 @@ import { GridFooter } from '../grid/GridFooter';
 import { SyntaxHint } from '../grid/SyntaxHint';
 import { clsx } from 'clsx';
 import { headerRow, page, pageTitle, subtle } from './page';
-import { segmentStatus } from '../../segmentStatus';
+import { SEGMENT_BORDER, SEGMENT_TONE, segmentRange, segmentStatus, stateOf } from '../../segmentStatus';
 import type { OwnRows } from '../../rows';
 import { sumMinutes, useTick, useTimesheet } from '../../timesheet';
-
-/** "28–31 Dec". A segment lives inside one month, and can be a single day. */
-function segRange(start: string, end: string): string {
-  const [first, last] = [start, end].map((date) => Number(date.slice(8)));
-  const month = MK.fmtMonth(start.slice(0, 7)).split(' ')[0];
-  return (first === last ? first : first + '–' + last) + ' ' + month;
-}
 
 export function WeekView({ own, admin }: { own: OwnRows; admin: boolean }) {
   useTick();
@@ -51,26 +44,24 @@ export function WeekView({ own, admin }: { own: OwnRows; admin: boolean }) {
       {/* What a person submits is a segment: the week, or its part inside one month. */}
       <div className="-mt-1.5 mb-4.5 flex flex-wrap gap-2.5" data-tt="week-seg-row">
         {sheet.segments.map((segment) => {
-          const approved = !!segment.approvedAt;
-          const submitted = !!segment.submittedAt;
-          const state = approved ? 'approved' : submitted ? 'submitted' : 'open';
+          const state = stateOf(segment);
+          const submitted = state === 'submitted';
           return (
             <div
               key={segment.start}
               className={clsx(
                 'surface-card flex items-center gap-1.5 rounded-chip border py-0.75 pr-1.25 pl-2.5',
-                // The border is see-through green or indigo over the chip (DD-038).
-                approved ? 'border-indigo-9/45' : submitted ? 'border-green-9/40' : 'border-subtle',
+                SEGMENT_BORDER[state],
               )}
               data-state={state}
             >
               {/* The chip beside it says the state in words, so the shape has no label of its own. */}
-              <StatusDot {...segmentStatus({ committed: submitted, locked: approved })} />
-              <span className="font-mono text-caption text-secondary">{segRange(segment.start, segment.end)}</span>
-              <Chip tone={approved ? 'accent' : submitted ? 'green' : 'neutral'} mono={true}>
+              <StatusDot {...segmentStatus(state)} />
+              <span className="font-mono text-caption text-secondary">{segmentRange(segment)}</span>
+              <Chip tone={SEGMENT_TONE[state]} mono={true}>
                 {MK.t(state)}
               </Chip>
-              {approved ? (
+              {state === 'approved' ? (
                 // Only an admin can release it now.
                 <span className="pr-1.25 text-tiny text-muted">{MK.t('approved by admin')}</span>
               ) : (

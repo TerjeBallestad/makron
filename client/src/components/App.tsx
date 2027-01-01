@@ -11,7 +11,10 @@ import { Login } from './Login';
 import { Sidebar } from './Sidebar';
 import { TopBar } from './TopBar';
 import { SettingsView } from './settings/SettingsView';
-import { page } from './views/page';
+import { InvoiceView } from './views/InvoiceView';
+import { ProjectPage } from './views/ProjectPage';
+import { ReportsView } from './views/ReportsView';
+import { ReviewView } from './views/ReviewView';
 import { TodayView } from './views/TodayView';
 import { WeekView } from './views/WeekView';
 
@@ -45,7 +48,7 @@ function Frame({ me, companyId }: { me: Me; companyId: string }) {
   };
   const title =
     route.view === 'project'
-      ? (projects?.find((project) => project.code === route.code)?.name ?? route.code)
+      ? (projects?.find((project) => project.id === route.id)?.name ?? '')
       : MK.t(titles[route.view]);
   return (
     <div className="flex h-screen bg-app font-sans">
@@ -57,12 +60,16 @@ function Frame({ me, companyId }: { me: Me; companyId: string }) {
             <TodayView own={own} admin={admin} />
           ) : route.view === 'week' ? (
             <WeekView own={own} admin={admin} />
-          ) : route.view === 'settings' ? (
-            <SettingsView me={me} />
+          ) : route.view === 'reports' ? (
+            <ReportsView admin={admin} />
+          ) : route.view === 'invoice' ? (
+            <InvoiceView />
+          ) : route.view === 'review' ? (
+            <ReviewView me={me} />
+          ) : route.view === 'project' ? (
+            <ProjectPage key={route.id} id={route.id} admin={admin} />
           ) : (
-            <div className={page}>
-              <p className="text-body text-muted">{MK.t('This screen has not moved to the new server yet.')}</p>
-            </div>
+            <SettingsView me={me} />
           )}
         </main>
       </div>
