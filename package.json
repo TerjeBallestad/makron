@@ -5,20 +5,15 @@
   "type": "module",
   "workspaces": [
     "client",
-    "server",
     "tools/api-types"
   ],
-  "bin": {
-    "mk": "bin/mk.mjs"
-  },
   "scripts": {
     "dev": "concurrently -n api,web -c blue,green \"dotnet run --project server-dotnet/src/Makron.Api\" \"npm run dev -w client\"",
     "build": "npm run build -w client",
-    "start": "npm run start -w server",
     "test": "vitest run --dir tests",
-    "test:browser": "npm run build && dotnet build server-dotnet/src/Makron.Api && vitest run --dir tests-browser --exclude \"**/not-moved/**\"",
+    "test:browser": "npm run build && dotnet build server-dotnet/src/Makron.Api && vitest run --dir tests-browser",
     "api-types": "npm run generate -w tools/api-types",
-    "typecheck": "tsc -p client && tsc -p .",
+    "typecheck": "tsc -p client",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "prepare": "husky"
@@ -27,8 +22,6 @@
     "*.{ts,tsx,js,css,json,md}": "prettier --write --ignore-unknown"
   },
   "devDependencies": {
-    "@types/express": "^5.0.6",
-    "@types/node": "^26.1.1",
     "concurrently": "^9.1.0",
     "husky": "^9.1.7",
     "lint-staged": "^16.4.0",

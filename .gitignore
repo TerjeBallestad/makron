@@ -1,5 +1,6 @@
 node_modules/
 client/dist/
+# the old Node server's database: a checkout from before its removal can still hold one
 server/data/
 .DS_Store
 *.log

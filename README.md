@@ -8,109 +8,75 @@ Frontend design by Claude Design.
 ## Architecture
 
 ```
-client/   Vite + React + TypeScript SPA, styled with Bob (@terjeballestad/bob, the shared design system)
-server/   Express + SQLite (node:sqlite, zero native deps) — auth, roles, REST API
-shared/   core.js — the data model + markdown (de)serialization, used by both sides
+client/         Vite + React + TypeScript, styled with Bob (@terjeballestad/bob, the shared design system)
+server-dotnet/  ASP.NET Core + EF Core on Postgres: login, roles, companies, the API
+tools/          makes the client's API types from the server's contract
 ```
 
-**Storage:** SQLite is the source of truth (`server/data/timeturtle.db`), and it is the only
-one. `shared/core.js` still carries a round-trippable markdown (de)serializer, which the demo
-seed is written in and parsed from, but the app writes no markdown file and reads none.
+The C# request and response types are the contract. `server-dotnet/openapi.json` is the published
+copy, and `npm run api-types` makes `client/src/api-types.ts` from it. The data model is described in
+`server-dotnet/docs/data-model.md`.
 
-**One install type.** Makron is a team app: an admin logs in, people log their hours, an
-admin reviews and invoices them. There is nothing to choose at install time and nothing about
-the install to configure.
+**Roles:** each person has a role in each company they belong to.
 
-**Roles:**
-
-- `admin` — everything: clients, projects, rates, invoicing, users, settings.
-- `employee` — logs time and manages tasks freely; cannot edit clients/projects;
-  hourly rates and amounts are stripped **server-side** (never sent to the browser),
-  and the Invoice view is hidden.
+- `admin`: everything in the company: clients, projects, people, rates, review, reports, invoicing.
+- `employee`: logs time and manages their own tasks. Rates and amounts are never sent to an
+  employee's browser.
 
 ## Run it
 
+You need Node 22, the .NET 10 SDK and Docker. Once:
+
 ```sh
 npm install
-npm run dev        # API on :3001, app on http://localhost:5173 — the EDIT loop (hot reload)
+docker compose up -d   # Postgres on localhost:5432
+
+# The certificate that protects the keys behind the session cookies. Keep it outside the repo.
+mkdir -p ~/.makron
+openssl req -x509 -newkey rsa:2048 -nodes -days 3650 -subj /CN=makron-dev \
+  -keyout ~/.makron/key.pem -out ~/.makron/cert.pem
+openssl pkcs12 -export -inkey ~/.makron/key.pem -in ~/.makron/cert.pem \
+  -out ~/.makron/keys.pfx -passout pass:dev
+dotnet user-secrets --project server-dotnet/src/Makron.Api set KeyCertificate:Path ~/.makron/keys.pfx
+dotnet user-secrets --project server-dotnet/src/Makron.Api set KeyCertificate:Password dev
+
+# The first company and its admin. It asks for the password.
+dotnet run --project server-dotnet/src/Makron.Api -- \
+  create-admin --company "Turtle AS" --email you@example.com --name You
 ```
 
-### Daily driver — `mk`
-
-`npm run dev` is for hacking on the code. To just _use_ the app, run the built
-version as a background service via the `mk` command (linked once with `npm link`):
+Then, each time:
 
 ```sh
-npm link           # once — puts `mk` on your PATH (like the pm CLI)
-mk serve           # build if needed, run the built app in the background on :3001
-mk status          # running · pid … · http://localhost:3001
-mk restart --build # rebuild the client and relaunch
-mk stop            # stop it
-mk logs            # log file path + last lines
+npm run dev            # API on :5044, app on http://localhost:5173. The app follows your edits; restart for the server
 ```
 
-`mk` serves the built client **and** the API on one origin (`:3001`) and shares
-`server/data` with `npm run dev`, so use one at a time. Because the client is served
-off disk, `mk build` refreshes the running app with no restart. Everything (pid, log)
-lives under `server/data`, which is gitignored.
+The server brings the database up to date when it starts. An admin adds everybody else under
+Settings → Users.
 
-### Two instances, side by side
+### Settings of the server
 
-A data dir plus a port **is** an instance. `--data DIR` picks it on `serve`, `stop`,
-`restart`, `status` and `logs`; `MK_DATA_DIR` is the fallback when the flag is absent.
-So one checkout runs two independent installs at once:
+As environment variables, with `__` where the name has a colon.
+
+| setting                     | default  | purpose                                                        |
+| --------------------------- | -------- | -------------------------------------------------------------- |
+| `ConnectionStrings:makron`  | required | the Postgres database. Development has the one in compose.yaml |
+| `KeyCertificate:Path`       | required | a PKCS #12 file that protects the session keys                 |
+| `KeyCertificate:Password`   | none     | its password                                                   |
+| `LoginLimits:WindowMinutes` | `15`     | how long password attempts are counted                         |
+| `LoginLimits:PerAccount`    | `10`     | attempts for one email address in that time                    |
+| `LoginLimits:PerAddress`    | `100`    | attempts from one network address in that time                 |
+
+## Tests
 
 ```sh
-mk serve --data ~/.time-turtle/live --port 3002   # your real hours
-mk serve --port 3001                              # the demo — the existing server/data
+npm test               # the client's logic
+npm run test:browser   # the built client on the real server, in Chromium. Needs Docker
+cd server-dotnet && dotnet test   # the server on a real Postgres. Needs Docker
 ```
 
-Stop, inspect or tail either one by naming it again — `mk stop --data ~/.time-turtle/live`,
-`mk status --data ~/.time-turtle/live`. Everything is per data dir: DB, pid file, log,
-session secret, users, settings. Nothing is shared between instances but the
-code, and neither one knows the other exists — `mk status` answers only for the data dir you
-named, so a bare `mk status` saying `stopped` means _the default instance_ is stopped. Every
-answer prints the data dir it answered for, `mk stop`'s `not running` included.
+## Known limitations
 
-`mk status` is a read: it **reports** a leftover pid file (`stale pid file (pid N)`) rather than
-deleting one, so inspecting an instance never writes to its data dir. The sweep belongs to the
-commands that write anyway — `serve`, `stop`, `restart` — and `stop` says so when it happens.
-
-### First run
-
-A fresh install asks one question before it asks for a credential: **"Start with something in
-it?"** — a checkbox, and a button that names what it will do (`Start with an empty timesheet`
-or `Add the example hours and start`). Answering it lands you on the login screen, which
-states the credential nobody ever showed you: **admin@timeturtle.local / turtle**. That note
-disappears once the password changes. The question is asked once per data dir and never again.
-
-Change the default password under Settings → Password, or make a real admin in
-Settings → Users and delete the default one.
-
-### Environment
-
-| var                                    | default                             | purpose                                                                                                                     |
-| -------------------------------------- | ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `PORT`                                 | `3001`                              | API port                                                                                                                    |
-| `MK_HOST`                              | every interface                     | bind address — unset means reachable from other machines on this network                                                    |
-| `MK_DATA_DIR`                          | `server/data`                       | DB + secret location — the instance (`mk --data DIR` wins over it)                                                          |
-| `MK_ADMIN_EMAIL` / `MK_ADMIN_PASSWORD` | `admin@timeturtle.local` / `turtle` | first-run admin                                                                                                             |
-| `MK_SEED_DEMO`                         | unset                               | `1` seeds demo clients/projects/entries at boot — for tests and scripts; a person answers the first run's demo step instead |
-| `MK_SECRET`                            | generated → `data/.secret`          | session-signing secret                                                                                                      |
-
-### Production
-
-```sh
-npm run build      # builds client/dist
-npm start          # Express serves API + the built SPA on :3001
-```
-
-## Known v1 limitations
-
-- Concurrent saves use optimistic version checks: a save against a stale version is
-  rejected with a 409 and the client reloads the latest server state instead of clobbering
-  it — conflicts are resolved by reload, not merge.
-- No self-service password reset: users change their own password while logged in and an
-  admin can set a new one for anyone, but there is no email/forgot-password flow.
-- The admin team report shows aggregated totals (grouped by person, project, or client)
-  only; individual entries stay private to each user.
+- No email, so no self-service password reset: people change their own password while logged in, and
+  an admin can set a new one for somebody who belongs to that company only.
+- One currency, Norwegian kroner.

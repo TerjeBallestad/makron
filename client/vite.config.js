@@ -7,7 +7,6 @@ export default defineConfig({
   server: {
     port: 5173,
     proxy: { '/api': 'http://localhost:5044' },
-    fs: { allow: ['..'] }, // shared/ lives one level up
   },
   build: { target: 'es2022' },
 });

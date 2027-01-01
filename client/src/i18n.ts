@@ -1,6 +1,6 @@
 // i18n — English (default) + Norwegian. Keys are the English strings.
-// Overrides the date formatters on the shared MK singleton with language-aware ones.
-import MK from '../../shared/core.js';
+// MK is what the screens use: core.ts, the translation, and the dates in the chosen language.
+import * as core from './core';
 
 const NO: Record<string, string> = {
   Today: 'I dag',
@@ -12,26 +12,6 @@ const NO: Record<string, string> = {
   Tasks: 'Oppgaver',
   Clients: 'Kunder',
   General: 'Generelt',
-  // The English side is server/src/index.js's FIRST_RUN_CLOSED VERBATIM, because the key IS the
-  // English string: if you edit one, edit the other in the same commit or the Norwegian falls
-  // through untranslated. (This used to cite the capability refusals above it as the same
-  // discipline; SB-181 removed every one of them, so the rule is stated here instead.)
-  'the first run is over: this install has already answered it':
-    'førstegangsoppsettet er over: denne installasjonen har allerede svart på det',
-  // DD-024 clause 3 / SB-159: the demo step. Opt-in, off by default, and the button says which of
-  // the two things it is about to do (DD-018 ruling 5) — never `OK`, which would make a person
-  // re-read the checkbox to find out what they just agreed to.
-  'Start with something in it?': 'Starte med noe i den?',
-  'Add a few example clients, projects and a week of logged hours, so the app has something in it while you look around. You can delete them.':
-    'Legg inn et par eksempelkunder, prosjekter og en uke med førte timer, så appen har noe i seg mens du ser deg om. Du kan slette dem.',
-  'Add the example hours and start': 'Legg inn eksempeltimene og start',
-  'Start with an empty timesheet': 'Start med en tom timeliste',
-  // DD-024 clause 2: the starting-password note on the login screen. The first run sits in front
-  // of the login, so a person who finishes it meets a wall holding a credential nobody showed them.
-  'This install still has its starting password. Sign in as':
-    'Denne installasjonen har fortsatt startpassordet sitt. Logg inn som',
-  'and change it under Settings → Password. This note disappears when you do.':
-    'og bytt det under Innstillinger → Passord. Denne meldingen forsvinner når du gjør det.',
   time: 'tid',
   task: 'oppgave',
   note: 'notat',
@@ -55,25 +35,18 @@ const NO: Record<string, string> = {
   'Task name *': 'Oppgavenavn *',
   Project: 'Prosjekt',
   cancel: 'avbryt',
-  'Billable by default': 'Fakturerbart som standard',
   'e.g. Checkout flow': 'f.eks. Utsjekk-flyt',
   'no project': 'uten prosjekt',
   'no client': 'uten kunde',
   'unrecognized — try 12:00-13:00, 12:30→ or 1h30m': 'ukjent format — prøv 12:00-13:00, 12:30→ eller 1h30m',
-  'Timer started': 'Tidtaker startet',
   'Timer stopped': 'Tidtaker stoppet',
   'Entry removed': 'Rad slettet',
-  'Task created': 'Oppgave opprettet',
-  'Task removed': 'Oppgave slettet',
-  'Project created': 'Prosjekt opprettet',
-  'Client removed': 'Kunde slettet',
   'time formats — ': 'tidsformater — ',
   range: 'intervall',
   'running timer': 'løpende tidtaker',
   'duration.': 'varighet.',
   'Overnight ranges roll to the next day. ': 'Intervaller over midnatt går til neste dag. ',
   adds: 'legger til',
-  moves: 'flytter',
   'on empty deletes.': 'på tom rad sletter.',
   'by project': 'per prosjekt',
   'by client': 'per kunde',
@@ -95,23 +68,12 @@ const NO: Record<string, string> = {
   ' in ': ' i ',
   'Project not found — it may have been removed.': 'Fant ikke prosjektet — det kan være slettet.',
   name: 'navn',
-  rounding: 'avrunding',
-  'default rate': 'standard timepris',
   code: 'kode',
   rate: 'timepris',
   'No clients yet.': 'Ingen kunder ennå.',
-  'No tasks yet — create one from the time grid.': 'Ingen oppgaver ennå — opprett fra timelisten.',
   'New client': 'Ny kunde',
   'New project': 'Nytt prosjekt',
-  'client rate': 'kundens pris',
-  Currency: 'Valuta',
   Language: 'Språk',
-  'rounding — billed time per entry is rounded up to this increment.':
-    'avrunding — fakturert tid per rad rundes opp til dette intervallet.',
-  'rate — overrides the client default. Empty falls back to the client rate.':
-    'timepris — overstyrer kundens standard. Tom bruker kundens pris.',
-  'entries link to a task; the task carries the project (and through it, client, rate and rounding).':
-    'rader knyttes til en oppgave; oppgaven eier prosjektet (og dermed kunde, timepris og avrunding).',
   // Settings
   Restore: 'Gjenopprett',
   Archived: 'Arkivert',
@@ -248,9 +210,6 @@ const NO: Record<string, string> = {
   employee: 'ansatt',
   'Add user': 'Legg til bruker',
   Name: 'Navn',
-  'Create user': 'Opprett bruker',
-  'User created': 'Bruker opprettet',
-  'User removed': 'Bruker slettet',
   password: 'passord',
   'Current password': 'Nåværende passord',
   'New password': 'Nytt passord',
@@ -264,19 +223,41 @@ const NO: Record<string, string> = {
   'saving…': 'lagrer…',
   synced: 'synkronisert',
   'offline — retrying': 'frakoblet — prøver igjen',
-  'someone else saved first — reloaded': 'noen andre lagret først — hentet på nytt',
   saved: 'lagret',
   // The names of the icon buttons (Bob 2.1's IconButton requires one).
   Archive: 'Arkiver',
   'Delete task': 'Slett oppgave',
-  'Delete user': 'Slett bruker',
   'Delete entry': 'Slett rad',
   'Previous week': 'Forrige uke',
   'Next week': 'Neste uke',
 };
 
-MK.lang = 'en';
-MK.t = (s) => (MK.lang === 'no' && NO[s] !== undefined ? NO[s] : s);
+const DAYS: Record<string, string[]> = {
+  en: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
+  no: ['Søndag', 'Mandag', 'Tirsdag', 'Onsdag', 'Torsdag', 'Fredag', 'Lørdag'],
+};
+const MON: Record<string, string[]> = {
+  en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+  no: ['jan', 'feb', 'mar', 'apr', 'mai', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'des'],
+};
+
+const MK = {
+  ...core,
+  lang: 'en',
+  t: (s: string): string => (MK.lang === 'no' && NO[s] !== undefined ? NO[s] : s),
+  fmtDayLong: (s: string): string => {
+    const d = core.parseDate(s);
+    return DAYS[MK.lang][d.getDay()] + ' ' + d.getDate() + ' ' + MON[MK.lang][d.getMonth()];
+  },
+  fmtDayShort: (s: string): string => {
+    const d = core.parseDate(s);
+    return DAYS[MK.lang][d.getDay()].slice(0, 3) + ' ' + d.getDate() + ' ' + MON[MK.lang][d.getMonth()];
+  },
+  fmtMonth: (ym: string): string => {
+    const [y, m] = ym.split('-').map(Number);
+    return MON[MK.lang][m - 1] + ' ' + y;
+  },
+};
 
 /** A column head: the key translated, then in sentence case (DD-039). The keys stay lowercase
  *  because other places use them mid-sentence, and the capital comes after the lookup so that the
@@ -306,26 +287,5 @@ export function onLanguage(listener: () => void) {
   listeners.add(listener);
   return () => void listeners.delete(listener);
 }
-
-const DAYS: Record<string, string[]> = {
-  en: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
-  no: ['Søndag', 'Mandag', 'Tirsdag', 'Onsdag', 'Torsdag', 'Fredag', 'Lørdag'],
-};
-const MON: Record<string, string[]> = {
-  en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
-  no: ['jan', 'feb', 'mar', 'apr', 'mai', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'des'],
-};
-MK.fmtDayLong = (s) => {
-  const d = MK.parseDate(s);
-  return DAYS[MK.lang][d.getDay()] + ' ' + d.getDate() + ' ' + MON[MK.lang][d.getMonth()];
-};
-MK.fmtDayShort = (s) => {
-  const d = MK.parseDate(s);
-  return DAYS[MK.lang][d.getDay()].slice(0, 3) + ' ' + d.getDate() + ' ' + MON[MK.lang][d.getMonth()];
-};
-MK.fmtMonth = (ym) => {
-  const [y, m] = ym.split('-').map(Number);
-  return MON[MK.lang][m - 1] + ' ' + y;
-};
 
 export default MK;

@@ -28,11 +28,7 @@ jobs:
       # the client's types come from that file.
       - run: npm run api-types && git diff --exit-code client/src/api-types.ts
       - run: npm run typecheck
-      # Build FIRST: the LAN test in tests/lan-bind.test.js requests `/`, and the server
-      # only serves the client when `client/dist` exists.
       - run: npm run build
-      # Tests spawn real servers on OS-assigned ports (see tests/util.js), so they
-      # run unmodified on the runner.
       - run: npm test
 
   # The tests start a Postgres with Testcontainers. The runner has Docker.

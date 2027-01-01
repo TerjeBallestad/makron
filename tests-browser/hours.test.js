@@ -2,7 +2,7 @@
 // and in the browser.
 process.env.TZ = 'Europe/Oslo';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import MK from '../shared/core.js';
+import MK from '../client/src/i18n.ts';
 import { ADMIN, apiAs, openPage, signIn, startApp, stopApp, until } from './harness.js';
 
 const EVA = { email: 'eva@turtle.test', name: 'Eva', password: 'evas long password' };
@@ -12,6 +12,7 @@ const button = (scope, name) => scope.getByRole('button', { name, exact: true })
 describe('Today and Week', () => {
   let app, ada, eva, page, web, ops, evaId, evasSession;
   const today = () => MK.todayStr();
+  const nowMin = () => new Date().getHours() * 60 + new Date().getMinutes();
   const lastMonday = () => MK.weekDates(MK.addDays(today(), -7))[0];
 
   // `who` is the grid's page: Eva's, unless a test gives another one.
@@ -246,7 +247,7 @@ describe('Today and Week', () => {
 
   // These use times a few minutes ago, so they cannot run in the first minutes after midnight.
   it('the timer: started in the grid, one at a time, and stopped from the top bar', async () => {
-    const ago = (min) => MK.fmtT(MK.nowMin() - min);
+    const ago = (min) => MK.fmtT(nowMin() - min);
     const started = ago(5);
     await add(started + '→');
     await pickTask(rows(), 'design');
@@ -288,7 +289,7 @@ describe('Today and Week', () => {
     expect(entry).toMatchObject({ start: '08:00:00', label: 'Design', note: 'Kept' });
     expect(await timer()).toBe(null);
 
-    await cell(rows(), 'time').fill(MK.fmtT(MK.nowMin() - 1) + '→');
+    await cell(rows(), 'time').fill(MK.fmtT(nowMin() - 1) + '→');
     await page.keyboard.press('Enter');
     await eventually(timer, (t) => t?.label === 'Design' && t.note === 'Kept', 'runs');
     await eventually(stored, (all) => all.length === 0, 'and is not counted twice');
